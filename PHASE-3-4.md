@@ -13,8 +13,14 @@
 
 ## Verification status
 - The original focus/Islamic screen batch passed the debug APK build and unit tests.
-- Persistence and prayer-time changes require a successful CI run on the latest commit before this batch is considered verified.
+- The latest notification-enabled commit passed the debug APK build, unit tests, and artifact upload in GitHub Actions.
 - No physical-device/emulator test has been performed.
+
+## Progress dashboard batch
+- Home dashboard now summarizes completed/open tasks, weekly habit check-ins against weekly targets, focus sessions and minutes, prayer check-ins for the current week, and Quran pages logged this week.
+- Statistics are derived from Room-backed flows; no duplicate counters or manual totals are stored.
+- Progress ratios are bounded between 0 and 100%, and empty targets safely show zero progress.
+- Unit tests cover aggregation, ratios, empty data, and negative counter clamping.
 
 ## Remaining work
 - Prayer reminders use inexact alarms, so Android may delay delivery; they are not adhan audio.

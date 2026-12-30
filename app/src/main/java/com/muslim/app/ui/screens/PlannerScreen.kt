@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.muslim.app.data.*
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 
 private enum class PlannerTab { TASKS,PROJECTS,NOTES,CALENDAR,HABITS }
@@ -35,6 +36,7 @@ fun PlannerScreen(
  var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
  var editingEvent by remember { mutableStateOf<PlannerEventEntity?>(null) }
  var noteQuery by remember { mutableStateOf("") }
+ var calendarRange by remember { mutableStateOf("WEEK") }
  Column(Modifier.fillMaxSize().padding(horizontal=16.dp,vertical=12.dp)) {
   Row(verticalAlignment=Alignment.CenterVertically) {
    Column(Modifier.weight(1f)) {
@@ -94,14 +96,33 @@ fun PlannerScreen(
     }} }
     if(notes.isEmpty()) item { EmptyState(if(arabic)"احفظ أفكارك هنا" else "Keep your thoughts here",if(arabic)"ملاحظاتك هتفضل محفوظة على الجهاز." else "Your notes stay saved on this device.") }
    }
-   PlannerTab.CALENDAR -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-    item { SummaryCard(if(arabic)"مواعيدك المسجلة" else "Scheduled events",events.size.toString()) }
-    items(events,key={it.id}) { e -> Card(Modifier.fillMaxWidth()){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
-     Column(Modifier.weight(1f)){Text(e.title,style=MaterialTheme.typography.titleMedium);Text(dateTimeText(e.startsAt),color=MaterialTheme.colorScheme.primary);if(e.description.isNotBlank())Text(e.description,color=MaterialTheme.colorScheme.onSurfaceVariant)}
-     IconButton(onClick={editingEvent=e}){Icon(Icons.Default.Edit,contentDescription=if(arabic)"تعديل" else "Edit")}
-     IconButton(onClick={onDeleteEvent(e.id)}){Icon(Icons.Default.Delete,contentDescription=null)}
-    }} }
-    if(events.isEmpty()) item { EmptyState(if(arabic)"التقويم فاضي" else "Your calendar is clear",if(arabic)"أضف موعدًا بتاريخ ووقت محددين." else "Add an event with a date and time.") }
+   PlannerTab.CALENDAR -> {
+    val start=Calendar.getInstance().apply {
+     set(Calendar.HOUR_OF_DAY,0);set(Calendar.MINUTE,0);set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)
+     when(calendarRange) {
+      "DAY" -> Unit
+      "WEEK" -> { val offset=(get(Calendar.DAY_OF_WEEK)+5)%7; add(Calendar.DAY_OF_YEAR,-offset) }
+      else -> { set(Calendar.DAY_OF_MONTH,1) }
+     }
+    }
+    val finish=(start.clone() as Calendar).apply { when(calendarRange) { "DAY"->add(Calendar.DAY_OF_YEAR,1); "WEEK"->add(Calendar.DAY_OF_YEAR,7); else->add(Calendar.MONTH,1) } }
+    val visibleEvents=events.filter { it.startsAt>=start.timeInMillis && it.startsAt<finish.timeInMillis }
+    LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+     item {
+      Row(horizontalArrangement=Arrangement.spacedBy(6.dp),modifier=Modifier.fillMaxWidth()) {
+       FilterChip(selected=calendarRange=="DAY",onClick={calendarRange="DAY"},label={Text(if(arabic)"اليوم" else "Day")})
+       FilterChip(selected=calendarRange=="WEEK",onClick={calendarRange="WEEK"},label={Text(if(arabic)"الأسبوع" else "Week")})
+       FilterChip(selected=calendarRange=="MONTH",onClick={calendarRange="MONTH"},label={Text(if(arabic)"الشهر" else "Month")})
+      }
+     }
+     item { SummaryCard(if(arabic)"المواعيد في الفترة" else "Events in this period",visibleEvents.size.toString()) }
+     items(visibleEvents,key={it.id}) { e -> Card(Modifier.fillMaxWidth()){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
+      Column(Modifier.weight(1f)){Text(e.title,style=MaterialTheme.typography.titleMedium);Text(dateTimeText(e.startsAt),color=MaterialTheme.colorScheme.primary);if(e.description.isNotBlank())Text(e.description,color=MaterialTheme.colorScheme.onSurfaceVariant)}
+      IconButton(onClick={editingEvent=e}){Icon(Icons.Default.Edit,contentDescription=if(arabic)"تعديل" else "Edit")}
+      IconButton(onClick={onDeleteEvent(e.id)}){Icon(Icons.Default.Delete,contentDescription=null)}
+     }} }
+     if(visibleEvents.isEmpty()) item { EmptyState(if(arabic)"مفيش مواعيد في الفترة دي" else "No events in this period",if(arabic)"غيّر الفترة أو أضف موعدًا جديدًا." else "Change the range or add a new event.") }
+    }
    }
    PlannerTab.HABITS -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
     item { SummaryCard(if(arabic)"إنجاز عادات النهارده" else "Today's habit progress","${checkIns.size} / ${habits.size}") }

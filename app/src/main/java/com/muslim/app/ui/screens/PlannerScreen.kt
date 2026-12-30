@@ -33,6 +33,7 @@ fun PlannerScreen(
  var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
  var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
  var editingEvent by remember { mutableStateOf<PlannerEventEntity?>(null) }
+ var noteQuery by remember { mutableStateOf("") }
  Column(Modifier.fillMaxSize().padding(horizontal=16.dp,vertical=12.dp)) {
   Row(verticalAlignment=Alignment.CenterVertically) {
    Column(Modifier.weight(1f)) {
@@ -76,7 +77,8 @@ fun PlannerScreen(
     if(projects.isEmpty()) item { EmptyState(if(arabic)"ابدأ مشروعك الأول" else "Start your first project",if(arabic)"قسّم أهدافك الكبيرة لمشروعات واضحة." else "Turn a bigger goal into a project.") }
    }
    PlannerTab.NOTES -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-    items(notes,key={it.id}) { n -> Card(Modifier.fillMaxWidth()){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
+    item { OutlinedTextField(value=noteQuery,onValueChange={noteQuery=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text(if(arabic)"ابحث في الملاحظات" else "Search notes")}) }
+    items(notes.filter { noteQuery.isBlank() || it.title.contains(noteQuery,true) || it.content.contains(noteQuery,true) },key={it.id}) { n -> Card(Modifier.fillMaxWidth()){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
      Column(Modifier.weight(1f)){Text(n.title,style=MaterialTheme.typography.titleMedium);Text(n.content,maxLines=4,color=MaterialTheme.colorScheme.onSurfaceVariant)}
      IconButton(onClick={editingNote=n}){Icon(Icons.Default.Edit,contentDescription=if(arabic)"تعديل" else "Edit")}
      IconButton(onClick={onDeleteNote(n.id)}){Icon(Icons.Default.Delete,contentDescription=null)}

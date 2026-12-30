@@ -42,7 +42,7 @@ import kotlinx.coroutines.delay
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf(15,25,45,60).forEach{v->FilterChip(selected=duration==v,enabled=!running,onClick={
    duration=v;remaining=v*60_000L;deadlineAt=0L;handled=true;FocusTimerStore.reset(context,v)
   },label={Text("$v "+(if(arabic)"د" else "min"))})}}
-  Text(String.format(java.util.Locale.US,"%02d:%02d",(remaining/60_000L).toInt(),((remaining%60_000L)/1000L).toInt()/60),style=MaterialTheme.typography.displayLarge,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
+  Text(String.format(java.util.Locale.US,"%02d:%02d",(remaining/60_000L).toInt(),((remaining%60_000L)/1000L).toInt()),style=MaterialTheme.typography.displayLarge,fontWeight=FontWeight.Bold,color=MaterialTheme.colorScheme.primary)
   Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
    Button(onClick={
     if(running) {

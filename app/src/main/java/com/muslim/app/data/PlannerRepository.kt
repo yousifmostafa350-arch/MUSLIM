@@ -12,7 +12,8 @@ class PlannerRepository(private val dao:PlannerDao) {
     suspend fun saveTask(id:Long=0,title:String,description:String="",priority:Int=1,dueDateTime:String="",projectId:Long?=null) {
         val clean=PlannerValidation.cleanTitle(title) ?: return
         val due=if(dueDateTime.isBlank()) null else PlannerValidation.parseDateTime(dueDateTime) ?: return
-        dao.upsertTask(TaskEntity(id=id,title=clean,description=PlannerValidation.cleanDescription(description),priority=priority.coerceIn(0,2),dueAt=due,projectId=projectId))
+        val old=if(id==0L) null else dao.getTask(id)
+        dao.upsertTask(TaskEntity(id=id,title=clean,description=PlannerValidation.cleanDescription(description),priority=priority.coerceIn(0,2),dueAt=due,projectId=projectId,isCompleted=old?.isCompleted?:false,createdAt=old?.createdAt?:System.currentTimeMillis()))
     }
     suspend fun toggleTask(task:TaskEntity) = dao.updateTask(task.copy(isCompleted=!task.isCompleted))
     suspend fun deleteTask(id:Long) = dao.deleteTask(id)
@@ -21,7 +22,7 @@ class PlannerRepository(private val dao:PlannerDao) {
         val project=ProjectEntity(id=id,title=clean,description=PlannerValidation.cleanDescription(description))
         if(id==0L) dao.insertProject(project) else dao.updateProject(project)
     }
-    suspend fun deleteProject(id:Long) = dao.deleteProject(id)
+    suspend fun deleteProject(id:Long) { dao.clearProjectFromTasks(id); dao.deleteProject(id) }
     suspend fun saveNote(id:Long=0,title:String,content:String="") {
         val clean=PlannerValidation.cleanTitle(title) ?: return
         val note=NoteEntity(id=id,title=clean,content=content.trim(),updatedAt=System.currentTimeMillis())

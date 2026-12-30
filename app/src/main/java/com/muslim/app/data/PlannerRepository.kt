@@ -16,8 +16,10 @@ class PlannerRepository(private val dao:PlannerDao) {
     }
     suspend fun toggleTask(task:TaskEntity) = dao.updateTask(task.copy(isCompleted=!task.isCompleted))
     suspend fun deleteTask(id:Long) = dao.deleteTask(id)
-    suspend fun addProject(title:String,description:String="") {
-        PlannerValidation.cleanTitle(title)?.let { dao.insertProject(ProjectEntity(title=it,description=PlannerValidation.cleanDescription(description))) }
+    suspend fun saveProject(id:Long=0,title:String,description:String="") {
+        val clean=PlannerValidation.cleanTitle(title) ?: return
+        val project=ProjectEntity(id=id,title=clean,description=PlannerValidation.cleanDescription(description))
+        if(id==0L) dao.insertProject(project) else dao.updateProject(project)
     }
     suspend fun deleteProject(id:Long) = dao.deleteProject(id)
     suspend fun saveNote(id:Long=0,title:String,content:String="") {

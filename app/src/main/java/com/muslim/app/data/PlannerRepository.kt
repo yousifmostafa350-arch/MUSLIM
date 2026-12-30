@@ -8,6 +8,7 @@ class PlannerRepository(private val dao:PlannerDao) {
     val events:Flow<List<PlannerEventEntity>> = dao.observeEvents()
     val habits:Flow<List<HabitEntity>> = dao.observeHabits()
     fun checkIns(dateKey:String):Flow<List<HabitCheckInEntity>> = dao.observeCheckIns(dateKey)
+    fun checkInsBetween(startDateKey:String,endDateKey:String):Flow<List<HabitCheckInEntity>> = dao.observeCheckInsBetween(startDateKey,endDateKey)
 
     suspend fun saveTask(id:Long=0,title:String,description:String="",priority:Int=1,dueDateTime:String="",projectId:Long?=null) {
         val clean=PlannerValidation.cleanTitle(title) ?: return

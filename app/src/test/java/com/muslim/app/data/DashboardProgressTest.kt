@@ -20,7 +20,8 @@ class DashboardProgressTest {
             islamicDays = listOf(
                 IslamicDailyLogEntity(dateKey="2026-12-28", fajr=true, dhuhr=true, quranPages=4),
                 IslamicDailyLogEntity(dateKey="2026-12-29", asr=true, maghrib=true, isha=true, quranPages=3)
-            )
+            ),
+            daysElapsedThisWeek = 2
         )
 
         assertEquals(1, result.completedTasks)
@@ -44,7 +45,8 @@ class DashboardProgressTest {
             checkIns = emptyList(),
             focusSessions = -1,
             focusMinutes = -5,
-            islamicDays = emptyList()
+            islamicDays = emptyList(),
+            daysElapsedThisWeek = 0
         )
 
         assertEquals(0f, result.taskRatio)

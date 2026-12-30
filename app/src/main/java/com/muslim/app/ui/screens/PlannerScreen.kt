@@ -1,5 +1,7 @@
 package com.muslim.app.ui.screens
 
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -12,6 +14,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.muslim.app.data.*
@@ -148,6 +151,12 @@ fun PlannerScreen(
    }
    PlannerTab.REVIEWS -> {
     val existingReview=notes.firstOrNull { it.title==reviewTitle }
+    LaunchedEffect(reviewTitle,existingReview?.updatedAt) {
+     val sections=existingReview?.content?.split("\n\n").orEmpty()
+     reviewWins=sections.getOrNull(0)?.substringAfter(":\n","") ?: ""
+     reviewLessons=sections.getOrNull(1)?.substringAfter(":\n","") ?: ""
+     reviewNext=sections.getOrNull(2)?.substringAfter(":\n","") ?: ""
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
      Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
       FilterChip(selected=reviewMode=="DAY",onClick={reviewMode="DAY";reviewWins="";reviewLessons="";reviewNext=""},label={Text(if(arabic)"يومية" else "Daily")})
@@ -202,6 +211,38 @@ fun PlannerScreen(
  }
 }
 
+@Composable private fun DateTimePickerField(value:String,onValueChange:(String)->Unit,arabic:Boolean,label:String,allowClear:Boolean) {
+ val context=LocalContext.current
+ OutlinedTextField(
+  value=value,
+  onValueChange={},
+  readOnly=true,
+  modifier=Modifier.fillMaxWidth(),
+  label={Text(label)},
+  singleLine=true,
+  placeholder={Text(if(arabic)"اختار التاريخ والوقت" else "Choose date and time")},
+  trailingIcon={
+   Row(verticalAlignment=Alignment.CenterVertically) {
+    if(allowClear && value.isNotBlank()) TextButton(onClick={onValueChange("")}) { Text(if(arabic)"مسح" else "Clear") }
+    TextButton(onClick={
+     val current=PlannerValidation.parseDateTime(value)?.let { Calendar.getInstance().apply { timeInMillis=it } } ?: Calendar.getInstance()
+     DatePickerDialog(context,{_,year,month,day ->
+      val selected=Calendar.getInstance().apply {
+       set(Calendar.YEAR,year);set(Calendar.MONTH,month);set(Calendar.DAY_OF_MONTH,day)
+       set(Calendar.SECOND,0);set(Calendar.MILLISECOND,0)
+      }
+      TimePickerDialog(context,{_,hour,minute ->
+       selected.set(Calendar.HOUR_OF_DAY,hour);selected.set(Calendar.MINUTE,minute)
+       onValueChange(SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).format(selected.time))
+      },current.get(Calendar.HOUR_OF_DAY),current.get(Calendar.MINUTE),true).show()
+     },current.get(Calendar.YEAR),current.get(Calendar.MONTH),current.get(Calendar.DAY_OF_MONTH)).show()
+    }) { Text(if(arabic)"اختيار" else "Pick") }
+   }
+  },
+  supportingText={Text(if(arabic)"اختار التاريخ وبعده الوقت من القوائم." else "Choose a date, then choose the time.")}
+ )
+}
+
 @Composable private fun SummaryCard(label:String,value:String) {
  Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.primaryContainer)) {
   Row(Modifier.padding(16.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text(label,color=MaterialTheme.colorScheme.onPrimaryContainer);Text(value,style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onPrimaryContainer)}
@@ -236,7 +277,7 @@ fun PlannerScreen(
   if(tab!=PlannerTab.HABITS) OutlinedTextField(value=detail,onValueChange={detail=it},label={Text(when(tab){PlannerTab.TASKS->if(arabic)"تفاصيل المهمة" else "Description";PlannerTab.PROJECTS->if(arabic)"وصف المشروع" else "Project description";PlannerTab.NOTES->if(arabic)"المحتوى" else "Content";else->if(arabic)"تفاصيل الموعد" else "Event details"})},minLines=2)
   if(tab==PlannerTab.TASKS) {
    Box { TextButton(onClick={priorityExpanded=true}){Text((if(arabic)"الأولوية: " else "Priority: ")+when(priority){2->if(arabic)"عالية" else "High";0->if(arabic)"منخفضة" else "Low";else->if(arabic)"عادية" else "Normal"})};DropdownMenu(expanded=priorityExpanded,onDismissRequest={priorityExpanded=false}){listOf(2,1,0).forEach{p->DropdownMenuItem(text={Text(when(p){2->if(arabic)"عالية" else "High";0->if(arabic)"منخفضة" else "Low";else->if(arabic)"عادية" else "Normal"})},onClick={priority=p;priorityExpanded=false})}} }
-   OutlinedTextField(value=due,onValueChange={due=it},label={Text(if(arabic)"الموعد النهائي (YYYY-MM-DD HH:mm) — اختياري" else "Due date (YYYY-MM-DD HH:mm) — optional")},singleLine=true,supportingText={Text(if(arabic)"سيبها فاضية لو مفيش موعد نهائي." else "Leave blank if there is no deadline.")})
+   DateTimePickerField(value=due,onValueChange={due=it},arabic=arabic,label=if(arabic)"الموعد النهائي — اختياري" else "Due date — optional",allowClear=true)
   }
   if(tab==PlannerTab.TASKS && projects.isNotEmpty()) {
    Box { OutlinedButton(onClick={projectExpanded=true},modifier=Modifier.fillMaxWidth()) { Text(if(selectedProject.isBlank()) (if(arabic)"بدون مشروع" else "No project") else projects.firstOrNull{it.id.toString()==selectedProject}?.title ?: (if(arabic)"بدون مشروع" else "No project")) }; DropdownMenu(expanded=projectExpanded,onDismissRequest={projectExpanded=false}) {
@@ -244,7 +285,7 @@ fun PlannerScreen(
     projects.forEach { item -> DropdownMenuItem(text={Text(item.title)},onClick={selectedProject=item.id.toString();projectExpanded=false}) }
    } }
   }
-  if(tab==PlannerTab.CALENDAR) OutlinedTextField(value=due,onValueChange={due=it},label={Text(if(arabic)"التاريخ والوقت (YYYY-MM-DD HH:mm)" else "Date and time (YYYY-MM-DD HH:mm)")},singleLine=true,supportingText={Text(if(arabic)"مثال: 2027-01-05 14:30" else "Example: 2027-01-05 14:30")})
+  if(tab==PlannerTab.CALENDAR) DateTimePickerField(value=due,onValueChange={due=it},arabic=arabic,label=if(arabic)"التاريخ والوقت" else "Date and time",allowClear=false)
   if(tab==PlannerTab.HABITS) OutlinedTextField(value=target,onValueChange={target=it.filter(Char::isDigit).take(1)},label={Text(if(arabic)"الهدف الأسبوعي (1–7)" else "Weekly target (1–7)")},singleLine=true)
  }},confirmButton={TextButton(enabled=title.isNotBlank() && (tab!=PlannerTab.CALENDAR || due.matches(Regex("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"))) && (tab!=PlannerTab.TASKS || due.isBlank() || due.matches(Regex("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"))),onClick={onSave(title,detail,priority,due,target,selectedProject)}){Text(if(arabic)"حفظ" else "Save")}},dismissButton={TextButton(onClick=onDismiss){Text(if(arabic)"إلغاء" else "Cancel")}})
 }

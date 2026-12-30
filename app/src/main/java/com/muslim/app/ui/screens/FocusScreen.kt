@@ -23,6 +23,6 @@ import kotlinx.coroutines.delay
    Button(onClick={if(remaining==0)remaining=duration*60;running=!running},modifier=Modifier.weight(1f)){Text(if(running){if(arabic)"إيقاف مؤقت" else "Pause"}else{if(arabic)"ابدأ" else "Start"})}
    OutlinedButton(onClick={running=false;remaining=duration*60},modifier=Modifier.weight(1f)){Text(if(arabic)"إعادة ضبط" else "Reset")}
   }
-  AssistChip(onClick={},label={Text(if(arabic)"جلسات مكتملة: $completedSessions" else "Completed sessions: $sessions")})
+  AssistChip(onClick={},label={Text(if(arabic)"جلسات مكتملة: $completedSessions" else "Completed sessions: $completedSessions")})
  }
 }

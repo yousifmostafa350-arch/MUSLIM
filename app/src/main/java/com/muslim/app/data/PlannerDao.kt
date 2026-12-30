@@ -11,6 +11,7 @@ interface PlannerDao {
 
     @Query("SELECT * FROM projects ORDER BY createdAt DESC") fun observeProjects():Flow<List<ProjectEntity>>
     @Insert suspend fun insertProject(project:ProjectEntity):Long
+    @Update suspend fun updateProject(project:ProjectEntity)
     @Query("DELETE FROM projects WHERE id=:id") suspend fun deleteProject(id:Long)
 
     @Query("SELECT * FROM notes ORDER BY updatedAt DESC") fun observeNotes():Flow<List<NoteEntity>>

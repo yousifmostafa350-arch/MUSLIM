@@ -7,13 +7,15 @@ import com.muslim.app.data.*
 import com.muslim.app.ui.*
 import com.muslim.app.ui.theme.MuslimTheme
 
-class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
+class MainActivity:ComponentActivity() {
+    override fun onCreate(savedInstanceState:Bundle?) {
         super.onCreate(savedInstanceState)
-        val repository = DashboardRepository(MuslimDatabase.getInstance(applicationContext).dashboardDao())
-        val preferences = UserPreferences(applicationContext)
+        val db=MuslimDatabase.getInstance(applicationContext)
+        val repository=DashboardRepository(db.dashboardDao())
+        val planner=PlannerRepository(db.plannerDao())
+        val preferences=UserPreferences(applicationContext)
         setContent {
-            val vm: MuslimViewModel = viewModel(factory = MuslimViewModelFactory(repository, preferences))
+            val vm:MuslimViewModel=viewModel(factory=MuslimViewModelFactory(repository,planner,preferences))
             MuslimTheme { MuslimApp(vm) }
         }
     }

@@ -1,0 +1,31 @@
+package com.muslim.app.data
+import androidx.room.*
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface PlannerDao {
+    @Query("SELECT * FROM tasks ORDER BY isCompleted ASC, CASE WHEN dueAt IS NULL THEN 1 ELSE 0 END, dueAt ASC, createdAt DESC") fun observeTasks():Flow<List<TaskEntity>>
+    @Insert suspend fun insertTask(task:TaskEntity):Long
+    @Update suspend fun updateTask(task:TaskEntity)
+    @Query("DELETE FROM tasks WHERE id=:id") suspend fun deleteTask(id:Long)
+
+    @Query("SELECT * FROM projects ORDER BY createdAt DESC") fun observeProjects():Flow<List<ProjectEntity>>
+    @Insert suspend fun insertProject(project:ProjectEntity):Long
+    @Query("DELETE FROM projects WHERE id=:id") suspend fun deleteProject(id:Long)
+
+    @Query("SELECT * FROM notes ORDER BY updatedAt DESC") fun observeNotes():Flow<List<NoteEntity>>
+    @Insert suspend fun insertNote(note:NoteEntity):Long
+    @Query("DELETE FROM notes WHERE id=:id") suspend fun deleteNote(id:Long)
+
+    @Query("SELECT * FROM planner_events ORDER BY startsAt ASC") fun observeEvents():Flow<List<PlannerEventEntity>>
+    @Insert suspend fun insertEvent(event:PlannerEventEntity):Long
+    @Query("DELETE FROM planner_events WHERE id=:id") suspend fun deleteEvent(id:Long)
+
+    @Query("SELECT * FROM habits WHERE isArchived=0 ORDER BY createdAt DESC") fun observeHabits():Flow<List<HabitEntity>>
+    @Insert suspend fun insertHabit(habit:HabitEntity):Long
+    @Query("DELETE FROM habits WHERE id=:id") suspend fun deleteHabit(id:Long)
+
+    @Query("SELECT * FROM habit_checkins WHERE dateKey=:dateKey") fun observeCheckIns(dateKey:String):Flow<List<HabitCheckInEntity>>
+    @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insertCheckIn(checkIn:HabitCheckInEntity):Long
+    @Query("DELETE FROM habit_checkins WHERE habitId=:habitId AND dateKey=:dateKey") suspend fun deleteCheckIn(habitId:Long,dateKey:String)
+}

@@ -13,8 +13,12 @@ GitHub Actions is configured to use JDK 17 and Gradle 8.9 with Android Gradle Pl
 - APK: `app/build/outputs/apk/debug/app-debug.apk` (18,725,384 bytes), signature verified with `apksigner verify` (Android debug certificate, v2 signing).
 - SHA-256: `7d481bd9087c2262415f281dd1b4f0bcf0b36dc9f67e58c0118eeec54a0fcd05`
 
+## CI verification
+
+- Workflow: `.github/workflows/android.yml` (Android build and tests), PR #3 (`batch-3-islamic-focus` → `phase-2-productivity`).
+- Commit `437dec1f55b268310f3f4ae91957b2b9315110bc`: workflow run [52784031012](https://github.com/yousifmostafa350-arch/MUSLIM/actions/runs/52784031012) — **success** (Build debug APK ✓, Run unit tests ✓, artifact `muslim-debug-apk` uploaded, 18,179,699 bytes).
+
 ## Not verified locally
 
 - No Android device or emulator was available in the local environment. Installation, runtime UI, notifications, AlarmManager/WorkManager scheduling, boot/time-zone rescheduling, share-sheet import, Android Keystore encryption and cloud AI network calls have not been exercised on a device here.
 - Cloud AI was not tested against an external provider because no API key was supplied.
-- The CI run for the pushed commit is reported separately on the pull request / workflow page.

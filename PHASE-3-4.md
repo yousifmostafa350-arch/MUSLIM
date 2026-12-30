@@ -61,4 +61,5 @@
 - Communications capture is limited to text shared into MUSLIM or pasted manually; the app does not read SMS, email or WhatsApp inboxes.
 
 ### Verification
-- Local build (Termux/ARM64): `:app:testDebugUnitTest :app:assembleDebug` — BUILD SUCCESSFUL, 50/50 tests passed, debug APK produced. See `BUILD-VERIFICATION.md` for details and checksum.
+- Local build (Termux/ARM64): `:app:testDebugUnitTest :app:assembleDebug` — BUILD SUCCESSFUL, 50/50 tests passed, debug APK produced.
+- CI (GitHub Actions, run 52784031012 on commit `437dec1`): PASSED — debug APK built and JVM unit tests passed. See `BUILD-VERIFICATION.md` for details, checksum and remaining device-verification gaps.

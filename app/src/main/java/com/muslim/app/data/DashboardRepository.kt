@@ -7,7 +7,7 @@ class DashboardRepository(private val dao: DashboardDao) {
         entity?.let { DashboardContent(it, widgets) }
     }
     suspend fun initialize() {
-        dao.saveDashboard(DashboardEntity())
+        dao.insertDashboard(DashboardEntity())
         if (dao.widgetCount() == 0) dao.insertWidgets(DashboardDefaults.widgets)
     }
     suspend fun rename(name: String) { name.trim().takeIf { it.isNotEmpty() }?.let { dao.renameDashboard(it) } }

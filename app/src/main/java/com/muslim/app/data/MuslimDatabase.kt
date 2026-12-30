@@ -4,7 +4,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-@Database(entities=[DashboardEntity::class, DashboardWidgetEntity::class], version=1, exportSchema=true)
+@Database(entities=[DashboardEntity::class, DashboardWidgetEntity::class], version=1, exportSchema=false)
 abstract class MuslimDatabase : RoomDatabase() {
     abstract fun dashboardDao(): DashboardDao
     companion object {

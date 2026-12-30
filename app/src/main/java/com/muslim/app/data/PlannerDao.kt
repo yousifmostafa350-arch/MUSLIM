@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface PlannerDao {
     @Query("SELECT * FROM tasks ORDER BY isCompleted ASC, CASE WHEN dueAt IS NULL THEN 1 ELSE 0 END, dueAt ASC, createdAt DESC") fun observeTasks():Flow<List<TaskEntity>>
-    @Insert suspend fun insertTask(task:TaskEntity):Long
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun upsertTask(task:TaskEntity):Long
     @Update suspend fun updateTask(task:TaskEntity)
     @Query("DELETE FROM tasks WHERE id=:id") suspend fun deleteTask(id:Long)
 

@@ -35,10 +35,10 @@ private val destinations=listOf(
     composable("home"){DashboardScreen(dashboard,arabic,settings.compactDashboard,viewModel::renameDashboard)}
     composable("settings"){SettingsScreen(arabic,settings.compactDashboard,viewModel::setLanguage,viewModel::setCompactDashboard)}
     composable("planner"){PlannerScreen(arabic,viewModel.tasks.collectAsState().value,viewModel.projects.collectAsState().value,viewModel.notes.collectAsState().value,viewModel.events.collectAsState().value,viewModel.habits.collectAsState().value,viewModel.allCheckIns.collectAsState().value,viewModel.todayCheckIns.collectAsState().value,viewModel.weeklyCheckIns.collectAsState().value,viewModel::saveTask,viewModel::toggleTask,viewModel::deleteTask,viewModel::saveProject,viewModel::deleteProject,viewModel::saveNote,viewModel::deleteNote,viewModel::saveEvent,viewModel::deleteEvent,viewModel::addHabit,viewModel::deleteHabit,viewModel::setHabitDone)}
-    composable("focus"){FocusScreen(arabic)}
+    composable("focus"){FocusScreen(arabic,viewModel.focusSessionCount.collectAsState().value,viewModel::recordFocusSession)}
     composable("assistant"){SectionScreen(if(arabic)"المساعد الذكي" else "AI Assistant",if(arabic)"المساعد وتنفيذ الأوامر ضمن المرحلة الثالثة." else "AI assistant and command execution are planned for Phase 3.")}
     composable("inbox"){SectionScreen(if(arabic)"مركز الإشعارات" else "Inbox",if(arabic)"إدارة الإشعارات ضمن المرحلة الخامسة." else "Notification management is planned for Phase 5.")}
-    composable("islamic"){IslamicLifeScreen(arabic)}
+    composable("islamic"){IslamicLifeScreen(arabic,viewModel.islamicToday.collectAsState().value,viewModel::saveIslamicDay)}
    }
   }
  }

@@ -23,9 +23,11 @@ class MuslimViewModel(private val repository:DashboardRepository,private val pla
     private val todayKey=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date())
     val islamicToday=planner.islamicDay(todayKey).stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),null)
     val todayCheckIns=planner.checkIns(todayKey).stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+    private val daysElapsedThisWeek=((Calendar.getInstance().get(Calendar.DAY_OF_WEEK)+5)%7)+1
     private val weekStartKey=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Calendar.getInstance().apply { val offset=(get(Calendar.DAY_OF_WEEK)+5)%7; add(Calendar.DAY_OF_YEAR,-offset) }.time)
     val weeklyCheckIns=planner.checkInsBetween(weekStartKey,todayKey).stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
     val weeklyIslamicDays=planner.islamicDaysBetween(weekStartKey,todayKey).stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+    val weeklyDaysElapsed=daysElapsedThisWeek
 
     init { viewModelScope.launch { repository.initialize() } }
     fun renameDashboard(name:String)=viewModelScope.launch { repository.rename(name) }

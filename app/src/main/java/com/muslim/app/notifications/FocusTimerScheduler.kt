@@ -35,7 +35,7 @@ object FocusTimerStore {
         val deadline=System.currentTimeMillis()+remainingMillis.coerceAtLeast(1_000L)
         context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
             .putInt("duration",duration).putLong("remaining_ms",remainingMillis)
-            .putLong("deadline_at",deadline).putBoolean("running",true).putBoolean("handled",false).apply()
+            .putLong("deadline_at",deadline).putBoolean("running",true).putBoolean("handled",false).putBoolean("arabic",arabic).apply()
         schedule(context,deadline,duration,arabic)
         return deadline
     }
@@ -66,7 +66,7 @@ object FocusTimerStore {
         alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,deadline,pending)
     }
 
-    fun cancel(context:Context) {
+    internal fun rescheduleFromSavedState(context:Context) {\n        val state=read(context)\n        if(state.running) {\n            val arabic=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getBoolean("arabic",true)\n            schedule(context,state.deadlineAt,state.durationMinutes,arabic)\n        }\n    }\n\n    fun cancel(context:Context) {
         val intent=Intent(context,FocusTimerReceiver::class.java).setAction("com.muslim.app.FOCUS_FINISHED")
         val pending=PendingIntent.getBroadcast(context,7101,intent,PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
         if(pending!=null){(context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending);pending.cancel()}

@@ -19,11 +19,13 @@ class MuslimViewModel(private val repository:DashboardRepository,private val pla
     val habits=planner.habits.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
     val allCheckIns=planner.allCheckIns.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
     val focusSessionCount=planner.focusSessionCount.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),0)
+    val focusSessionMinutes=planner.focusSessionMinutes.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),0)
     private val todayKey=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date())
     val islamicToday=planner.islamicDay(todayKey).stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),null)
     val todayCheckIns=planner.checkIns(todayKey).stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
     private val weekStartKey=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Calendar.getInstance().apply { val offset=(get(Calendar.DAY_OF_WEEK)+5)%7; add(Calendar.DAY_OF_YEAR,-offset) }.time)
     val weeklyCheckIns=planner.checkInsBetween(weekStartKey,todayKey).stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+    val weeklyIslamicDays=planner.islamicDaysBetween(weekStartKey,todayKey).stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
 
     init { viewModelScope.launch { repository.initialize() } }
     fun renameDashboard(name:String)=viewModelScope.launch { repository.rename(name) }

@@ -24,7 +24,7 @@ private fun dateTimeText(value:Long):String = SimpleDateFormat("yyyy-MM-dd HH:mm
 @Composable
 fun PlannerScreen(
  arabic:Boolean,tasks:List<TaskEntity>,projects:List<ProjectEntity>,notes:List<NoteEntity>,events:List<PlannerEventEntity>,habits:List<HabitEntity>,checkIns:List<HabitCheckInEntity>,
- onSaveTask:(Long,String,String,Int,String)->Unit,onToggleTask:(TaskEntity)->Unit,onDeleteTask:(Long)->Unit,
+ onSaveTask:(Long,String,String,Int,String,Long?)->Unit,onToggleTask:(TaskEntity)->Unit,onDeleteTask:(Long)->Unit,
  onSaveProject:(Long,String,String)->Unit,onDeleteProject:(Long)->Unit,onSaveNote:(Long,String,String)->Unit,onDeleteNote:(Long)->Unit,
  onSaveEvent:(Long,String,String,String)->Unit,onDeleteEvent:(Long)->Unit,onAddHabit:(String,Int)->Unit,onDeleteHabit:(Long)->Unit,onHabitDone:(Long,Boolean)->Unit
 ) {
@@ -61,6 +61,7 @@ fun PlannerScreen(
       Checkbox(checked=task.isCompleted,onCheckedChange={onToggleTask(task)})
       Column(Modifier.weight(1f)) {
        Text(task.title,style=MaterialTheme.typography.titleMedium)
+       task.projectId?.let { pid -> projects.firstOrNull{it.id==pid}?.let { Text("📁 "+it.title,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.secondary) } }
        if(task.description.isNotBlank()) Text(task.description,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
        Text((if(task.priority==2)if(arabic)"أولوية عالية" else "High priority" else if(task.priority==0)if(arabic)"أولوية منخفضة" else "Low priority" else if(arabic)"أولوية عادية" else "Normal priority") + (task.dueAt?.let{" · "+dateTimeText(it)} ?: ""),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
       }
@@ -72,7 +73,13 @@ fun PlannerScreen(
    }
    PlannerTab.PROJECTS -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
     items(projects,key={it.id}) { p -> Card(Modifier.fillMaxWidth()){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
-     Column(Modifier.weight(1f)){Text(p.title,style=MaterialTheme.typography.titleMedium);if(p.description.isNotBlank())Text(p.description,color=MaterialTheme.colorScheme.onSurfaceVariant)}
+     Column(Modifier.weight(1f)){
+      val linked=tasks.filter{it.projectId==p.id};val done=linked.count{it.isCompleted};val progress=if(linked.isEmpty())0f else done.toFloat()/linked.size
+      Text(p.title,style=MaterialTheme.typography.titleMedium)
+      if(p.description.isNotBlank())Text(p.description,color=MaterialTheme.colorScheme.onSurfaceVariant)
+      Text(if(arabic)"$done من ${linked.size} مهمة مكتملة" else "$done of ${linked.size} tasks completed",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
+      LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth().padding(top=5.dp))
+     }
      IconButton(onClick={editingProject=p}){Icon(Icons.Default.Edit,contentDescription=if(arabic)"تعديل" else "Edit")}
      IconButton(onClick={onDeleteProject(p.id)}){Icon(Icons.Default.Delete,contentDescription=null)}
     }} }
@@ -110,9 +117,9 @@ fun PlannerScreen(
  if(showAdd || editingTask!=null || editingProject!=null || editingNote!=null || editingEvent!=null) {
   val task=editingTask; val project=editingProject; val note=editingNote; val event=editingEvent
   val activeTab=when { task!=null->PlannerTab.TASKS;project!=null->PlannerTab.PROJECTS;note!=null->PlannerTab.NOTES;event!=null->PlannerTab.CALENDAR;else->tab }
-  AddPlannerItemDialog(activeTab,arabic,task,project,note,event,onDismiss={showAdd=false;editingTask=null;editingProject=null;editingNote=null;editingEvent=null},onSave={a,b,c,d,e ->
+  AddPlannerItemDialog(activeTab,arabic,task,project,note,event,projects,onDismiss={showAdd=false;editingTask=null;editingProject=null;editingNote=null;editingEvent=null},onSave={a,b,c,d,e,f ->
    when(activeTab){
-    PlannerTab.TASKS->onSaveTask(task?.id?:0L,a,b,c,d)
+    PlannerTab.TASKS->onSaveTask(task?.id?:0L,a,b,c,d,f.toLongOrNull())
     PlannerTab.PROJECTS->onSaveProject(project?.id?:0L,a,b)
     PlannerTab.NOTES->onSaveNote(note?.id?:0L,a,b)
     PlannerTab.CALENDAR->onSaveEvent(event?.id?:0L,a,b,d)
@@ -133,11 +140,13 @@ fun PlannerScreen(
 }
 
 @Composable private fun AddPlannerItemDialog(
- tab:PlannerTab,arabic:Boolean,task:TaskEntity?,project:ProjectEntity?,note:NoteEntity?,event:PlannerEventEntity?,onDismiss:()->Unit,onSave:(String,String,Int,String,String)->Unit
+ tab:PlannerTab,arabic:Boolean,task:TaskEntity?,project:ProjectEntity?,note:NoteEntity?,event:PlannerEventEntity?,projects:List<ProjectEntity>,onDismiss:()->Unit,onSave:(String,String,Int,String,String,String)->Unit
 ) {
  var title by remember(task,note,event,tab){mutableStateOf(task?.title?:project?.title?:note?.title?:event?.title?:"")}
  var detail by remember(task,note,event,tab){mutableStateOf(task?.description?:project?.description?:note?.content?:event?.description?:"")}
  var target by remember{mutableStateOf("7")}
+ var selectedProject by remember(task){mutableStateOf(task?.projectId?.toString()?: "")}
+ var projectExpanded by remember{mutableStateOf(false)}
  var priority by remember(task){mutableIntStateOf(task?.priority?:1)}
  var due by remember(task,event){mutableStateOf(task?.dueAt?.let(::dateTimeText)?:event?.startsAt?.let(::dateTimeText)?:"")}
  var priorityExpanded by remember{mutableStateOf(false)}
@@ -156,7 +165,13 @@ fun PlannerScreen(
    Box { TextButton(onClick={priorityExpanded=true}){Text((if(arabic)"الأولوية: " else "Priority: ")+when(priority){2->if(arabic)"عالية" else "High";0->if(arabic)"منخفضة" else "Low";else->if(arabic)"عادية" else "Normal"})};DropdownMenu(expanded=priorityExpanded,onDismissRequest={priorityExpanded=false}){listOf(2,1,0).forEach{p->DropdownMenuItem(text={Text(when(p){2->if(arabic)"عالية" else "High";0->if(arabic)"منخفضة" else "Low";else->if(arabic)"عادية" else "Normal"})},onClick={priority=p;priorityExpanded=false})}} }
    OutlinedTextField(value=due,onValueChange={due=it},label={Text(if(arabic)"الموعد النهائي (YYYY-MM-DD HH:mm) — اختياري" else "Due date (YYYY-MM-DD HH:mm) — optional")},singleLine=true,supportingText={Text(if(arabic)"سيبها فاضية لو مفيش موعد نهائي." else "Leave blank if there is no deadline.")})
   }
+  if(tab==PlannerTab.TASKS && projects.isNotEmpty()) {
+   Box { OutlinedButton(onClick={projectExpanded=true},modifier=Modifier.fillMaxWidth()) { Text(if(selectedProject.isBlank()) (if(arabic)"بدون مشروع" else "No project") else projects.firstOrNull{it.id.toString()==selectedProject}?.title ?: (if(arabic)"بدون مشروع" else "No project")) }; DropdownMenu(expanded=projectExpanded,onDismissRequest={projectExpanded=false}) {
+    DropdownMenuItem(text={Text(if(arabic)"بدون مشروع" else "No project")},onClick={selectedProject="";projectExpanded=false})
+    projects.forEach { item -> DropdownMenuItem(text={Text(item.title)},onClick={selectedProject=item.id.toString();projectExpanded=false}) }
+   } }
+  }
   if(tab==PlannerTab.CALENDAR) OutlinedTextField(value=due,onValueChange={due=it},label={Text(if(arabic)"التاريخ والوقت (YYYY-MM-DD HH:mm)" else "Date and time (YYYY-MM-DD HH:mm)")},singleLine=true,supportingText={Text(if(arabic)"مثال: 2027-01-05 14:30" else "Example: 2027-01-05 14:30")})
   if(tab==PlannerTab.HABITS) OutlinedTextField(value=target,onValueChange={target=it.filter(Char::isDigit).take(1)},label={Text(if(arabic)"الهدف الأسبوعي (1–7)" else "Weekly target (1–7)")},singleLine=true)
- }},confirmButton={TextButton(enabled=title.isNotBlank() && (tab!=PlannerTab.CALENDAR || due.matches(Regex("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"))) && (tab!=PlannerTab.TASKS || due.isBlank() || due.matches(Regex("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"))),onClick={onSave(title,detail,priority,due,target)}){Text(if(arabic)"حفظ" else "Save")}},dismissButton={TextButton(onClick=onDismiss){Text(if(arabic)"إلغاء" else "Cancel")}})
+ }},confirmButton={TextButton(enabled=title.isNotBlank() && (tab!=PlannerTab.CALENDAR || due.matches(Regex("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"))) && (tab!=PlannerTab.TASKS || due.isBlank() || due.matches(Regex("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"))),onClick={onSave(title,detail,priority,due,target,selectedProject)}){Text(if(arabic)"حفظ" else "Save")}},dismissButton={TextButton(onClick=onDismiss){Text(if(arabic)"إلغاء" else "Cancel")}})
 }

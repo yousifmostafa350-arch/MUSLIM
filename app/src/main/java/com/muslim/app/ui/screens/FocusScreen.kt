@@ -8,12 +8,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-@Composable fun FocusScreen(arabic:Boolean) {
+@Composable fun FocusScreen(arabic:Boolean,completedSessions:Int,onSessionCompleted:(Int)->Unit) {
  var duration by rememberSaveable { mutableIntStateOf(25) }
  var remaining by rememberSaveable { mutableIntStateOf(1500) }
  var running by rememberSaveable { mutableStateOf(false) }
- var sessions by rememberSaveable { mutableIntStateOf(0) }
- LaunchedEffect(running) { while(running && remaining>0){delay(1000);remaining=(remaining-1).coerceAtLeast(0)};if(running && remaining==0){running=false;sessions+=1} }
+ 
+ LaunchedEffect(running) { while(running && remaining>0){delay(1000);remaining=(remaining-1).coerceAtLeast(0)};if(running && remaining==0){running=false;onSessionCompleted(duration)} }
  Column(Modifier.fillMaxSize().padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(20.dp,Alignment.CenterVertically)) {
   Text(if(arabic)"جلسة تركيز" else "Focus session",style=MaterialTheme.typography.headlineMedium)
   Text(if(arabic)"اختار مدة مناسبة وابدأ خطوة واحدة." else "Choose a duration and work on one thing.",color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -23,6 +23,6 @@ import kotlinx.coroutines.delay
    Button(onClick={if(remaining==0)remaining=duration*60;running=!running},modifier=Modifier.weight(1f)){Text(if(running){if(arabic)"إيقاف مؤقت" else "Pause"}else{if(arabic)"ابدأ" else "Start"})}
    OutlinedButton(onClick={running=false;remaining=duration*60},modifier=Modifier.weight(1f)){Text(if(arabic)"إعادة ضبط" else "Reset")}
   }
-  AssistChip(onClick={},label={Text(if(arabic)"جلسات مكتملة: $sessions" else "Completed sessions: $sessions")})
+  AssistChip(onClick={},label={Text(if(arabic)"جلسات مكتملة: $completedSessions" else "Completed sessions: $sessions")})
  }
 }

@@ -50,7 +50,7 @@ fun PlannerScreen(
     Text(if(arabic)"مساحة الإنجاز" else "Productivity space",style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.primary)
     Text(if(arabic)"خطط يومك ونفّذ أولوياتك" else "Plan your day and move priorities forward",style=MaterialTheme.typography.headlineSmall)
    }
-   FilledTonalIconButton(onClick={showAdd=true}){Icon(Icons.Default.Add,contentDescription=if(arabic)"إضافة" else "Add")}
+   FilledTonalIconButton(enabled=tab!=PlannerTab.REVIEWS,onClick={showAdd=true}){Icon(Icons.Default.Add,contentDescription=if(arabic)"إضافة" else "Add")}
   }
   ScrollableTabRow(selectedTabIndex=tab.ordinal,edgePadding=0.dp) {
    PlannerTab.values().forEach { item -> Tab(selected=tab==item,onClick={tab=item},text={Text(when(item){
@@ -213,6 +213,7 @@ fun PlannerScreen(
   PlannerTab.NOTES->if(arabic)if(editing)"تعديل الملاحظة" else "ملاحظة جديدة" else if(editing)"Edit note" else "New note"
   PlannerTab.CALENDAR->if(arabic)if(editing)"تعديل الموعد" else "موعد جديد" else if(editing)"Edit event" else "New event"
   PlannerTab.HABITS->if(arabic)"عادة جديدة" else "New habit"
+  PlannerTab.REVIEWS->if(arabic)"مراجعة" else "Review"
  }
  AlertDialog(onDismissRequest=onDismiss,title={Text(dialogTitle)},text={Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
   OutlinedTextField(value=title,onValueChange={title=it},label={Text(if(arabic)"العنوان" else "Title")},singleLine=true)

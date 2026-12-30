@@ -9,10 +9,10 @@ class PlannerRepository(private val dao:PlannerDao) {
     val habits:Flow<List<HabitEntity>> = dao.observeHabits()
     fun checkIns(dateKey:String):Flow<List<HabitCheckInEntity>> = dao.observeCheckIns(dateKey)
 
-    suspend fun saveTask(id:Long=0,title:String,description:String="",priority:Int=1,dueDateTime:String="") {
+    suspend fun saveTask(id:Long=0,title:String,description:String="",priority:Int=1,dueDateTime:String="",projectId:Long?=null) {
         val clean=PlannerValidation.cleanTitle(title) ?: return
         val due=if(dueDateTime.isBlank()) null else PlannerValidation.parseDateTime(dueDateTime) ?: return
-        dao.upsertTask(TaskEntity(id=id,title=clean,description=PlannerValidation.cleanDescription(description),priority=priority.coerceIn(0,2),dueAt=due))
+        dao.upsertTask(TaskEntity(id=id,title=clean,description=PlannerValidation.cleanDescription(description),priority=priority.coerceIn(0,2),dueAt=due,projectId=projectId))
     }
     suspend fun toggleTask(task:TaskEntity) = dao.updateTask(task.copy(isCompleted=!task.isCompleted))
     suspend fun deleteTask(id:Long) = dao.deleteTask(id)

@@ -18,6 +18,8 @@ class MuslimViewModel(private val repository:DashboardRepository,private val pla
     val events=planner.events.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
     val habits=planner.habits.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
     val allCheckIns=planner.allCheckIns.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+    val islamicToday=planner.islamicDay(todayKey).stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),null)
+    val focusSessionCount=planner.focusSessionCount.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),0)
     private val todayKey=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date())
     val todayCheckIns=planner.checkIns(todayKey).stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
     private val weekStartKey=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Calendar.getInstance().apply { val offset=(get(Calendar.DAY_OF_WEEK)+5)%7; add(Calendar.DAY_OF_YEAR,-offset) }.time)
@@ -39,6 +41,8 @@ class MuslimViewModel(private val repository:DashboardRepository,private val pla
     fun addHabit(title:String,target:Int)=viewModelScope.launch { planner.addHabit(title,target) }
     fun deleteHabit(id:Long)=viewModelScope.launch { planner.deleteHabit(id) }
     fun setHabitDone(id:Long,done:Boolean)=viewModelScope.launch { planner.setHabitDone(id,todayKey,done) }
+    fun saveIslamicDay(log:IslamicDailyLogEntity)=viewModelScope.launch { planner.saveIslamicDay(log) }
+    fun recordFocusSession(minutes:Int)=viewModelScope.launch { planner.recordFocusSession(minutes) }
 }
 class MuslimViewModelFactory(private val repository:DashboardRepository,private val planner:PlannerRepository,private val preferences:UserPreferences):ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")

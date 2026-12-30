@@ -18,7 +18,7 @@ class PlannerRepository(private val dao:PlannerDao) {
     suspend fun saveTask(id:Long=0,title:String,description:String="",priority:Int=1,dueDateTime:String="") {
         val clean=PlannerValidation.cleanTitle(title) ?: return
         val due=if(dueDateTime.isBlank()) null else parseDateTime(dueDateTime) ?: return
-        dao.updateOrInsertTask(TaskEntity(id=id,title=clean,description=PlannerValidation.cleanDescription(description),priority=priority.coerceIn(0,2),dueAt=due))
+        dao.upsertTask(TaskEntity(id=id,title=clean,description=PlannerValidation.cleanDescription(description),priority=priority.coerceIn(0,2),dueAt=due))
     }
     suspend fun toggleTask(task:TaskEntity) = dao.updateTask(task.copy(isCompleted=!task.isCompleted))
     suspend fun deleteTask(id:Long) = dao.deleteTask(id)

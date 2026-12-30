@@ -26,7 +26,7 @@ class MuslimViewModel(private val repository:DashboardRepository,private val pla
     fun saveTask(id:Long,title:String,description:String,priority:Int,dueDateTime:String)=viewModelScope.launch { planner.saveTask(id,title,description,priority,dueDateTime) }
     fun toggleTask(task:TaskEntity)=viewModelScope.launch { planner.toggleTask(task) }
     fun deleteTask(id:Long)=viewModelScope.launch { planner.deleteTask(id) }
-    fun addProject(title:String,description:String)=viewModelScope.launch { planner.addProject(title,description) }
+    fun saveProject(id:Long,title:String,description:String)=viewModelScope.launch { planner.saveProject(id,title,description) }
     fun deleteProject(id:Long)=viewModelScope.launch { planner.deleteProject(id) }
     fun saveNote(id:Long,title:String,content:String)=viewModelScope.launch { planner.saveNote(id,title,content) }
     fun deleteNote(id:Long)=viewModelScope.launch { planner.deleteNote(id) }

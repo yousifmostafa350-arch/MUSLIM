@@ -25,12 +25,13 @@ private fun dateTimeText(value:Long):String = SimpleDateFormat("yyyy-MM-dd HH:mm
 fun PlannerScreen(
  arabic:Boolean,tasks:List<TaskEntity>,projects:List<ProjectEntity>,notes:List<NoteEntity>,events:List<PlannerEventEntity>,habits:List<HabitEntity>,checkIns:List<HabitCheckInEntity>,
  onSaveTask:(Long,String,String,Int,String)->Unit,onToggleTask:(TaskEntity)->Unit,onDeleteTask:(Long)->Unit,
- onAddProject:(String,String)->Unit,onDeleteProject:(Long)->Unit,onSaveNote:(Long,String,String)->Unit,onDeleteNote:(Long)->Unit,
+ onSaveProject:(Long,String,String)->Unit,onDeleteProject:(Long)->Unit,onSaveNote:(Long,String,String)->Unit,onDeleteNote:(Long)->Unit,
  onSaveEvent:(Long,String,String,String)->Unit,onDeleteEvent:(Long)->Unit,onAddHabit:(String,Int)->Unit,onDeleteHabit:(Long)->Unit,onHabitDone:(Long,Boolean)->Unit
 ) {
  var tab by remember { mutableStateOf(PlannerTab.TASKS) }
  var showAdd by remember { mutableStateOf(false) }
  var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
+ var editingProject by remember { mutableStateOf<ProjectEntity?>(null) }
  var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
  var editingEvent by remember { mutableStateOf<PlannerEventEntity?>(null) }
  var noteQuery by remember { mutableStateOf("") }
@@ -72,6 +73,7 @@ fun PlannerScreen(
    PlannerTab.PROJECTS -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
     items(projects,key={it.id}) { p -> Card(Modifier.fillMaxWidth()){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
      Column(Modifier.weight(1f)){Text(p.title,style=MaterialTheme.typography.titleMedium);if(p.description.isNotBlank())Text(p.description,color=MaterialTheme.colorScheme.onSurfaceVariant)}
+     IconButton(onClick={editingProject=p}){Icon(Icons.Default.Edit,contentDescription=if(arabic)"تعديل" else "Edit")}
      IconButton(onClick={onDeleteProject(p.id)}){Icon(Icons.Default.Delete,contentDescription=null)}
     }} }
     if(projects.isEmpty()) item { EmptyState(if(arabic)"ابدأ مشروعك الأول" else "Start your first project",if(arabic)"قسّم أهدافك الكبيرة لمشروعات واضحة." else "Turn a bigger goal into a project.") }
@@ -105,18 +107,18 @@ fun PlannerScreen(
    }
   }
  }
- if(showAdd || editingTask!=null || editingNote!=null || editingEvent!=null) {
-  val task=editingTask; val note=editingNote; val event=editingEvent
-  val activeTab=when { task!=null->PlannerTab.TASKS;note!=null->PlannerTab.NOTES;event!=null->PlannerTab.CALENDAR;else->tab }
-  AddPlannerItemDialog(activeTab,arabic,task,note,event,onDismiss={showAdd=false;editingTask=null;editingNote=null;editingEvent=null},onSave={a,b,c,d,e ->
+ if(showAdd || editingTask!=null || editingProject!=null || editingNote!=null || editingEvent!=null) {
+  val task=editingTask; val project=editingProject; val note=editingNote; val event=editingEvent
+  val activeTab=when { task!=null->PlannerTab.TASKS;project!=null->PlannerTab.PROJECTS;note!=null->PlannerTab.NOTES;event!=null->PlannerTab.CALENDAR;else->tab }
+  AddPlannerItemDialog(activeTab,arabic,task,project,note,event,onDismiss={showAdd=false;editingTask=null;editingProject=null;editingNote=null;editingEvent=null},onSave={a,b,c,d,e ->
    when(activeTab){
     PlannerTab.TASKS->onSaveTask(task?.id?:0L,a,b,c,d)
-    PlannerTab.PROJECTS->onAddProject(a,b)
+    PlannerTab.PROJECTS->onSaveProject(project?.id?:0L,a,b)
     PlannerTab.NOTES->onSaveNote(note?.id?:0L,a,b)
     PlannerTab.CALENDAR->onSaveEvent(event?.id?:0L,a,b,d)
     PlannerTab.HABITS->onAddHabit(a,e.toIntOrNull()?:7)
    }
-   showAdd=false;editingTask=null;editingNote=null;editingEvent=null
+   showAdd=false;editingTask=null;editingProject=null;editingNote=null;editingEvent=null
   })
  }
 }
@@ -131,18 +133,18 @@ fun PlannerScreen(
 }
 
 @Composable private fun AddPlannerItemDialog(
- tab:PlannerTab,arabic:Boolean,task:TaskEntity?,note:NoteEntity?,event:PlannerEventEntity?,onDismiss:()->Unit,onSave:(String,String,Int,String,String)->Unit
+ tab:PlannerTab,arabic:Boolean,task:TaskEntity?,project:ProjectEntity?,note:NoteEntity?,event:PlannerEventEntity?,onDismiss:()->Unit,onSave:(String,String,Int,String,String)->Unit
 ) {
- var title by remember(task,note,event,tab){mutableStateOf(task?.title?:note?.title?:event?.title?:"")}
- var detail by remember(task,note,event,tab){mutableStateOf(task?.description?:note?.content?:event?.description?:"")}
+ var title by remember(task,note,event,tab){mutableStateOf(task?.title?:project?.title?:note?.title?:event?.title?:"")}
+ var detail by remember(task,note,event,tab){mutableStateOf(task?.description?:project?.description?:note?.content?:event?.description?:"")}
  var target by remember{mutableStateOf("7")}
  var priority by remember(task){mutableIntStateOf(task?.priority?:1)}
  var due by remember(task,event){mutableStateOf(task?.dueAt?.let(::dateTimeText)?:event?.startsAt?.let(::dateTimeText)?:"")}
  var priorityExpanded by remember{mutableStateOf(false)}
- val editing=task!=null || note!=null || event!=null
+ val editing=task!=null || project!=null || note!=null || event!=null
  val dialogTitle=when(tab){
   PlannerTab.TASKS->if(arabic)if(editing)"تعديل المهمة" else "مهمة جديدة" else if(editing)"Edit task" else "New task"
-  PlannerTab.PROJECTS->if(arabic)"مشروع جديد" else "New project"
+  PlannerTab.PROJECTS->if(arabic)if(editing)"تعديل المشروع" else "مشروع جديد" else if(editing)"Edit project" else "New project"
   PlannerTab.NOTES->if(arabic)if(editing)"تعديل الملاحظة" else "ملاحظة جديدة" else if(editing)"Edit note" else "New note"
   PlannerTab.CALENDAR->if(arabic)if(editing)"تعديل الموعد" else "موعد جديد" else if(editing)"Edit event" else "New event"
   PlannerTab.HABITS->if(arabic)"عادة جديدة" else "New habit"

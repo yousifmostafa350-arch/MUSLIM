@@ -18,3 +18,6 @@
 - Add an explicit daily date key and history browsing.
 - Implement accurate prayer-time calculation with a selectable calculation method and location/manual city settings, then add tested notifications and permission handling.
 - Add focus-session notification/foreground-service behavior and app blocking only after Android background restrictions are handled.
+
+
+Persistence update: Islamic daily logs and completed focus-session counts are stored in Room v3; the active countdown itself remains session state.

@@ -5,6 +5,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import com.muslim.app.data.IslamicDailyLogEntity
 import com.muslim.app.data.PrayerTimesCalculator
 import com.muslim.app.data.egyptPrayerCities
@@ -14,8 +21,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@Composable fun IslamicLifeScreen(arabic:Boolean,saved:IslamicDailyLogEntity?,onSave:(IslamicDailyLogEntity)->Unit,cityId:String,onCityChange:(String)->Unit) {
+@Composable fun IslamicLifeScreen(arabic:Boolean,saved:IslamicDailyLogEntity?,onSave:(IslamicDailyLogEntity)->Unit,cityId:String,onCityChange:(String)->Unit,notificationsEnabled:Boolean,onNotificationsChange:(Boolean)->Unit) {
  val key=remember { SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date()) }
+ val context=LocalContext.current
+ val permissionLauncher=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if(granted) onNotificationsChange(true) }
  val log=saved ?: IslamicDailyLogEntity(dateKey=key)
  val prayers=listOf(log.fajr,log.dhuhr,log.asr,log.maghrib,log.isha)
  val names=if(arabic)listOf("الفجر","الظهر","العصر","المغرب","العشاء")else listOf("Fajr","Dhuhr","Asr","Maghrib","Isha")
@@ -46,6 +55,18 @@ import java.util.Locale
      }
     }
     Text(if(arabic)"طريقة الحساب: الهيئة المصرية العامة للمساحة"else"Calculation: Egyptian General Authority of Survey",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    HorizontalDivider()
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+     Column(Modifier.weight(1f)) {
+      Text(if(arabic)"تنبيهات الصلاة"else"Prayer reminders",style=MaterialTheme.typography.titleMedium)
+      Text(if(arabic)"تنبيهات تقريبية وقد تتأخر حسب النظام."else"Reminders are approximate and may be delayed by Android.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+     }
+     Switch(checked=notificationsEnabled,onCheckedChange={enabled->
+      if(!enabled) onNotificationsChange(false)
+      else if(Build.VERSION.SDK_INT>=33 && ContextCompat.checkSelfPermission(context,Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+      else onNotificationsChange(true)
+     })
+    }
    } }
   }
   item { Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {

@@ -7,6 +7,7 @@ class PlannerRepository(private val dao:PlannerDao) {
     val notes:Flow<List<NoteEntity>> = dao.observeNotes()
     val events:Flow<List<PlannerEventEntity>> = dao.observeEvents()
     val habits:Flow<List<HabitEntity>> = dao.observeHabits()
+    val allCheckIns:Flow<List<HabitCheckInEntity>> = dao.observeAllCheckIns()
     fun checkIns(dateKey:String):Flow<List<HabitCheckInEntity>> = dao.observeCheckIns(dateKey)
     fun checkInsBetween(startDateKey:String,endDateKey:String):Flow<List<HabitCheckInEntity>> = dao.observeCheckInsBetween(startDateKey,endDateKey)
 

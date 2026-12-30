@@ -1,12 +1,13 @@
 package com.muslim.app.ui.screens
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,17 +18,21 @@ import java.util.Date
 import java.util.Locale
 
 private enum class PlannerTab { TASKS,PROJECTS,NOTES,CALENDAR,HABITS }
+private fun dateTimeText(value:Long):String = SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).format(Date(value))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlannerScreen(
  arabic:Boolean,tasks:List<TaskEntity>,projects:List<ProjectEntity>,notes:List<NoteEntity>,events:List<PlannerEventEntity>,habits:List<HabitEntity>,checkIns:List<HabitCheckInEntity>,
- onAddTask:(String,String)->Unit,onToggleTask:(TaskEntity)->Unit,onDeleteTask:(Long)->Unit,
- onAddProject:(String,String)->Unit,onDeleteProject:(Long)->Unit,onAddNote:(String,String)->Unit,onDeleteNote:(Long)->Unit,
- onAddEvent:(String,String)->Unit,onDeleteEvent:(Long)->Unit,onAddHabit:(String,Int)->Unit,onDeleteHabit:(Long)->Unit,onHabitDone:(Long,Boolean)->Unit
+ onSaveTask:(Long,String,String,Int,String)->Unit,onToggleTask:(TaskEntity)->Unit,onDeleteTask:(Long)->Unit,
+ onAddProject:(String,String)->Unit,onDeleteProject:(Long)->Unit,onSaveNote:(Long,String,String)->Unit,onDeleteNote:(Long)->Unit,
+ onSaveEvent:(Long,String,String,String)->Unit,onDeleteEvent:(Long)->Unit,onAddHabit:(String,Int)->Unit,onDeleteHabit:(Long)->Unit,onHabitDone:(Long,Boolean)->Unit
 ) {
  var tab by remember { mutableStateOf(PlannerTab.TASKS) }
  var showAdd by remember { mutableStateOf(false) }
+ var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
+ var editingNote by remember { mutableStateOf<NoteEntity?>(null) }
+ var editingEvent by remember { mutableStateOf<PlannerEventEntity?>(null) }
  Column(Modifier.fillMaxSize().padding(horizontal=16.dp,vertical=12.dp)) {
   Row(verticalAlignment=Alignment.CenterVertically) {
    Column(Modifier.weight(1f)) {
@@ -55,8 +60,9 @@ fun PlannerScreen(
       Column(Modifier.weight(1f)) {
        Text(task.title,style=MaterialTheme.typography.titleMedium)
        if(task.description.isNotBlank()) Text(task.description,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-       Text(if(task.priority==2)if(arabic)"أولوية عالية" else "High priority" else if(task.priority==0)if(arabic)"أولوية منخفضة" else "Low priority" else if(arabic)"أولوية عادية" else "Normal priority",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
+       Text((if(task.priority==2)if(arabic)"أولوية عالية" else "High priority" else if(task.priority==0)if(arabic)"أولوية منخفضة" else "Low priority" else if(arabic)"أولوية عادية" else "Normal priority") + (task.dueAt?.let{" · "+dateTimeText(it)} ?: ""),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
       }
+      IconButton(onClick={editingTask=task}){Icon(Icons.Default.Edit,contentDescription=if(arabic)"تعديل" else "Edit")}
       IconButton(onClick={onDeleteTask(task.id)}){Icon(Icons.Default.Delete,contentDescription=if(arabic)"حذف" else "Delete")}
      }
     } }
@@ -72,6 +78,7 @@ fun PlannerScreen(
    PlannerTab.NOTES -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
     items(notes,key={it.id}) { n -> Card(Modifier.fillMaxWidth()){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
      Column(Modifier.weight(1f)){Text(n.title,style=MaterialTheme.typography.titleMedium);Text(n.content,maxLines=4,color=MaterialTheme.colorScheme.onSurfaceVariant)}
+     IconButton(onClick={editingNote=n}){Icon(Icons.Default.Edit,contentDescription=if(arabic)"تعديل" else "Edit")}
      IconButton(onClick={onDeleteNote(n.id)}){Icon(Icons.Default.Delete,contentDescription=null)}
     }} }
     if(notes.isEmpty()) item { EmptyState(if(arabic)"احفظ أفكارك هنا" else "Keep your thoughts here",if(arabic)"ملاحظاتك هتفضل محفوظة على الجهاز." else "Your notes stay saved on this device.") }
@@ -79,10 +86,11 @@ fun PlannerScreen(
    PlannerTab.CALENDAR -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
     item { SummaryCard(if(arabic)"مواعيدك المسجلة" else "Scheduled events",events.size.toString()) }
     items(events,key={it.id}) { e -> Card(Modifier.fillMaxWidth()){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
-     Column(Modifier.weight(1f)){Text(e.title,style=MaterialTheme.typography.titleMedium);Text(SimpleDateFormat("EEE, d MMM · h:mm a",Locale.getDefault()).format(Date(e.startsAt)),color=MaterialTheme.colorScheme.primary);if(e.description.isNotBlank())Text(e.description,color=MaterialTheme.colorScheme.onSurfaceVariant)}
+     Column(Modifier.weight(1f)){Text(e.title,style=MaterialTheme.typography.titleMedium);Text(dateTimeText(e.startsAt),color=MaterialTheme.colorScheme.primary);if(e.description.isNotBlank())Text(e.description,color=MaterialTheme.colorScheme.onSurfaceVariant)}
+     IconButton(onClick={editingEvent=e}){Icon(Icons.Default.Edit,contentDescription=if(arabic)"تعديل" else "Edit")}
      IconButton(onClick={onDeleteEvent(e.id)}){Icon(Icons.Default.Delete,contentDescription=null)}
     }} }
-    if(events.isEmpty()) item { EmptyState(if(arabic)"التقويم فاضي" else "Your calendar is clear",if(arabic)"أضف موعدًا عشان تفتكره." else "Add an event so you don't forget it.") }
+    if(events.isEmpty()) item { EmptyState(if(arabic)"التقويم فاضي" else "Your calendar is clear",if(arabic)"أضف موعدًا بتاريخ ووقت محددين." else "Add an event with a date and time.") }
    }
    PlannerTab.HABITS -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
     item { SummaryCard(if(arabic)"إنجاز عادات النهارده" else "Today's habit progress","${checkIns.size} / ${habits.size}") }
@@ -95,10 +103,20 @@ fun PlannerScreen(
    }
   }
  }
- if(showAdd) AddPlannerItemDialog(tab,arabic,onDismiss={showAdd=false},onSave={a,b,c ->
-  when(tab){PlannerTab.TASKS->onAddTask(a,b);PlannerTab.PROJECTS->onAddProject(a,b);PlannerTab.NOTES->onAddNote(a,b);PlannerTab.CALENDAR->onAddEvent(a,b);PlannerTab.HABITS->onAddHabit(a,c.toIntOrNull()?:7)}
-  showAdd=false
- })
+ if(showAdd || editingTask!=null || editingNote!=null || editingEvent!=null) {
+  val task=editingTask; val note=editingNote; val event=editingEvent
+  val activeTab=when { task!=null->PlannerTab.TASKS;note!=null->PlannerTab.NOTES;event!=null->PlannerTab.CALENDAR;else->tab }
+  AddPlannerItemDialog(activeTab,arabic,task,note,event,onDismiss={showAdd=false;editingTask=null;editingNote=null;editingEvent=null},onSave={a,b,c,d,e ->
+   when(activeTab){
+    PlannerTab.TASKS->onSaveTask(task?.id?:0L,a,b,c,d)
+    PlannerTab.PROJECTS->onAddProject(a,b)
+    PlannerTab.NOTES->onSaveNote(note?.id?:0L,a,b)
+    PlannerTab.CALENDAR->onSaveEvent(event?.id?:0L,a,b,d)
+    PlannerTab.HABITS->onAddHabit(a,e.toIntOrNull()?:7)
+   }
+   showAdd=false;editingTask=null;editingNote=null;editingEvent=null
+  })
+ }
 }
 
 @Composable private fun SummaryCard(label:String,value:String) {
@@ -109,12 +127,32 @@ fun PlannerScreen(
 @Composable private fun EmptyState(title:String,body:String) {
  Column(Modifier.fillMaxWidth().padding(vertical=36.dp),horizontalAlignment=Alignment.CenterHorizontally){Text(title,style=MaterialTheme.typography.titleMedium);Text(body,color=MaterialTheme.colorScheme.onSurfaceVariant)}
 }
-@Composable private fun AddPlannerItemDialog(tab:PlannerTab,arabic:Boolean,onDismiss:()->Unit,onSave:(String,String,String)->Unit) {
- var title by remember{mutableStateOf("")};var detail by remember{mutableStateOf("")};var target by remember{mutableStateOf("7")}
- val dialogTitle=when(tab){PlannerTab.TASKS->if(arabic)"مهمة جديدة" else "New task";PlannerTab.PROJECTS->if(arabic)"مشروع جديد" else "New project";PlannerTab.NOTES->if(arabic)"ملاحظة جديدة" else "New note";PlannerTab.CALENDAR->if(arabic)"موعد جديد" else "New event";PlannerTab.HABITS->if(arabic)"عادة جديدة" else "New habit"}
+
+@Composable private fun AddPlannerItemDialog(
+ tab:PlannerTab,arabic:Boolean,task:TaskEntity?,note:NoteEntity?,event:PlannerEventEntity?,onDismiss:()->Unit,onSave:(String,String,Int,String,String)->Unit
+) {
+ var title by remember(task,note,event,tab){mutableStateOf(task?.title?:note?.title?:event?.title?:"")}
+ var detail by remember(task,note,event,tab){mutableStateOf(task?.description?:note?.content?:event?.description?:"")}
+ var target by remember{mutableStateOf("7")}
+ var priority by remember(task){mutableIntStateOf(task?.priority?:1)}
+ var due by remember(task,event){mutableStateOf(task?.dueAt?.let(::dateTimeText)?:event?.startsAt?.let(::dateTimeText)?:"")}
+ var priorityExpanded by remember{mutableStateOf(false)}
+ val editing=task!=null || note!=null || event!=null
+ val dialogTitle=when(tab){
+  PlannerTab.TASKS->if(arabic)if(editing)"تعديل المهمة" else "مهمة جديدة" else if(editing)"Edit task" else "New task"
+  PlannerTab.PROJECTS->if(arabic)"مشروع جديد" else "New project"
+  PlannerTab.NOTES->if(arabic)if(editing)"تعديل الملاحظة" else "ملاحظة جديدة" else if(editing)"Edit note" else "New note"
+  PlannerTab.CALENDAR->if(arabic)if(editing)"تعديل الموعد" else "موعد جديد" else if(editing)"Edit event" else "New event"
+  PlannerTab.HABITS->if(arabic)"عادة جديدة" else "New habit"
+ }
  AlertDialog(onDismissRequest=onDismiss,title={Text(dialogTitle)},text={Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
   OutlinedTextField(value=title,onValueChange={title=it},label={Text(if(arabic)"العنوان" else "Title")},singleLine=true)
   if(tab!=PlannerTab.HABITS) OutlinedTextField(value=detail,onValueChange={detail=it},label={Text(when(tab){PlannerTab.TASKS->if(arabic)"تفاصيل المهمة" else "Description";PlannerTab.PROJECTS->if(arabic)"وصف المشروع" else "Project description";PlannerTab.NOTES->if(arabic)"المحتوى" else "Content";else->if(arabic)"تفاصيل الموعد" else "Event details"})},minLines=2)
+  if(tab==PlannerTab.TASKS) {
+   Box { TextButton(onClick={priorityExpanded=true}){Text((if(arabic)"الأولوية: " else "Priority: ")+when(priority){2->if(arabic)"عالية" else "High";0->if(arabic)"منخفضة" else "Low";else->if(arabic)"عادية" else "Normal"})};DropdownMenu(expanded=priorityExpanded,onDismissRequest={priorityExpanded=false}){listOf(2,1,0).forEach{p->DropdownMenuItem(text={Text(when(p){2->if(arabic)"عالية" else "High";0->if(arabic)"منخفضة" else "Low";else->if(arabic)"عادية" else "Normal"})},onClick={priority=p;priorityExpanded=false})}} }
+   OutlinedTextField(value=due,onValueChange={due=it},label={Text(if(arabic)"الموعد النهائي (YYYY-MM-DD HH:mm) — اختياري" else "Due date (YYYY-MM-DD HH:mm) — optional")},singleLine=true,supportingText={Text(if(arabic)"سيبها فاضية لو مفيش موعد نهائي." else "Leave blank if there is no deadline.")})
+  }
+  if(tab==PlannerTab.CALENDAR) OutlinedTextField(value=due,onValueChange={due=it},label={Text(if(arabic)"التاريخ والوقت (YYYY-MM-DD HH:mm)" else "Date and time (YYYY-MM-DD HH:mm)")},singleLine=true,supportingText={Text(if(arabic)"مثال: 2027-01-05 14:30" else "Example: 2027-01-05 14:30")})
   if(tab==PlannerTab.HABITS) OutlinedTextField(value=target,onValueChange={target=it.filter(Char::isDigit).take(1)},label={Text(if(arabic)"الهدف الأسبوعي (1–7)" else "Weekly target (1–7)")},singleLine=true)
- }},confirmButton={TextButton(enabled=title.isNotBlank(),onClick={onSave(title,detail,target)}){Text(if(arabic)"حفظ" else "Save")}},dismissButton={TextButton(onClick=onDismiss){Text(if(arabic)"إلغاء" else "Cancel")}})
+ }},confirmButton={TextButton(enabled=title.isNotBlank() && (tab!=PlannerTab.CALENDAR || due.matches(Regex("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"))) && (tab!=PlannerTab.TASKS || due.isBlank() || due.matches(Regex("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}"))),onClick={onSave(title,detail,priority,due,target)}){Text(if(arabic)"حفظ" else "Save")}},dismissButton={TextButton(onClick=onDismiss){Text(if(arabic)"إلغاء" else "Cancel")}})
 }

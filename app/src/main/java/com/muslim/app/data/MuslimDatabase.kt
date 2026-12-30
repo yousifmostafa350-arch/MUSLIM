@@ -4,7 +4,7 @@ import androidx.room.*
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities=[DashboardEntity::class,DashboardWidgetEntity::class,TaskEntity::class,ProjectEntity::class,NoteEntity::class,PlannerEventEntity::class,HabitEntity::class,HabitCheckInEntity::class],version=2,exportSchema=false)
+@Database(entities=[DashboardEntity::class,DashboardWidgetEntity::class,TaskEntity::class,ProjectEntity::class,NoteEntity::class,PlannerEventEntity::class,HabitEntity::class,HabitCheckInEntity::class,IslamicDailyLogEntity::class,FocusSessionEntity::class],version=3,exportSchema=false)
 abstract class MuslimDatabase:RoomDatabase() {
     abstract fun dashboardDao():DashboardDao
     abstract fun plannerDao():PlannerDao
@@ -20,9 +20,15 @@ abstract class MuslimDatabase:RoomDatabase() {
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_habit_checkins_habitId_dateKey ON habit_checkins (habitId,dateKey)")
             }
         }
+        private val MIGRATION_2_3=object:Migration(2,3) {
+            override fun migrate(db:SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS islamic_daily_logs (dateKey TEXT NOT NULL PRIMARY KEY, fajr INTEGER NOT NULL, dhuhr INTEGER NOT NULL, asr INTEGER NOT NULL, maghrib INTEGER NOT NULL, isha INTEGER NOT NULL, quranPages INTEGER NOT NULL, morningAdhkar INTEGER NOT NULL, eveningAdhkar INTEGER NOT NULL, updatedAt INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS focus_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, durationMinutes INTEGER NOT NULL, completedAt INTEGER NOT NULL)")
+            }
+        }
         @Volatile private var instance:MuslimDatabase?=null
         fun getInstance(context:Context):MuslimDatabase=instance?: synchronized(this) {
-            instance?:Room.databaseBuilder(context.applicationContext,MuslimDatabase::class.java,"muslim.db").addMigrations(MIGRATION_1_2).build().also { instance=it }
+            instance?:Room.databaseBuilder(context.applicationContext,MuslimDatabase::class.java,"muslim.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3).build().also { instance=it }
         }
     }
 }

@@ -15,10 +15,12 @@ interface PlannerDao {
 
     @Query("SELECT * FROM notes ORDER BY updatedAt DESC") fun observeNotes():Flow<List<NoteEntity>>
     @Insert suspend fun insertNote(note:NoteEntity):Long
+    @Update suspend fun updateNote(note:NoteEntity)
     @Query("DELETE FROM notes WHERE id=:id") suspend fun deleteNote(id:Long)
 
     @Query("SELECT * FROM planner_events ORDER BY startsAt ASC") fun observeEvents():Flow<List<PlannerEventEntity>>
     @Insert suspend fun insertEvent(event:PlannerEventEntity):Long
+    @Update suspend fun updateEvent(event:PlannerEventEntity)
     @Query("DELETE FROM planner_events WHERE id=:id") suspend fun deleteEvent(id:Long)
 
     @Query("SELECT * FROM habits WHERE isArchived=0 ORDER BY createdAt DESC") fun observeHabits():Flow<List<HabitEntity>>

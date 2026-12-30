@@ -35,4 +35,9 @@ interface PlannerDao {
     @Query("SELECT * FROM habit_checkins WHERE dateKey>=:startDateKey AND dateKey<=:endDateKey") fun observeCheckInsBetween(startDateKey:String,endDateKey:String):Flow<List<HabitCheckInEntity>>
     @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insertCheckIn(checkIn:HabitCheckInEntity):Long
     @Query("DELETE FROM habit_checkins WHERE habitId=:habitId AND dateKey=:dateKey") suspend fun deleteCheckIn(habitId:Long,dateKey:String)
+
+    @Query("SELECT * FROM islamic_daily_logs WHERE dateKey=:dateKey LIMIT 1") fun observeIslamicDay(dateKey:String):Flow<IslamicDailyLogEntity?>
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveIslamicDay(log:IslamicDailyLogEntity)
+    @Query("SELECT COUNT(*) FROM focus_sessions") fun observeFocusSessionCount():Flow<Int>
+    @Insert suspend fun insertFocusSession(session:FocusSessionEntity):Long
 }

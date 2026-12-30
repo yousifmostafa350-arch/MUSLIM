@@ -18,7 +18,7 @@ import java.util.Date
 import java.util.Calendar
 import java.util.Locale
 
-private enum class PlannerTab { TASKS,PROJECTS,NOTES,CALENDAR,HABITS }
+private enum class PlannerTab { TASKS,PROJECTS,NOTES,CALENDAR,HABITS,REVIEWS }
 private fun dateTimeText(value:Long):String = SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).format(Date(value))
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -37,6 +37,13 @@ fun PlannerScreen(
  var editingEvent by remember { mutableStateOf<PlannerEventEntity?>(null) }
  var noteQuery by remember { mutableStateOf("") }
  var calendarRange by remember { mutableStateOf("WEEK") }
+ var reviewMode by remember { mutableStateOf("DAY") }
+ var reviewWins by remember { mutableStateOf("") }
+ var reviewLessons by remember { mutableStateOf("") }
+ var reviewNext by remember { mutableStateOf("") }
+ val reviewDate=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date())
+ val reviewPrefix=if(reviewMode=="DAY") "[DAILY REVIEW] " else "[WEEKLY REVIEW] "
+ val reviewTitle=reviewPrefix+reviewDate
  Column(Modifier.fillMaxSize().padding(horizontal=16.dp,vertical=12.dp)) {
   Row(verticalAlignment=Alignment.CenterVertically) {
    Column(Modifier.weight(1f)) {
@@ -52,6 +59,7 @@ fun PlannerScreen(
     PlannerTab.NOTES->if(arabic)"ملاحظات" else "Notes"
     PlannerTab.CALENDAR->if(arabic)"التقويم" else "Calendar"
     PlannerTab.HABITS->if(arabic)"العادات" else "Habits"
+    PlannerTab.REVIEWS->if(arabic)"المراجعة" else "Reviews"
    })}) }
   }
   Spacer(Modifier.height(12.dp))
@@ -89,7 +97,7 @@ fun PlannerScreen(
    }
    PlannerTab.NOTES -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
     item { OutlinedTextField(value=noteQuery,onValueChange={noteQuery=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text(if(arabic)"ابحث في الملاحظات" else "Search notes")}) }
-    items(notes.filter { noteQuery.isBlank() || it.title.contains(noteQuery,true) || it.content.contains(noteQuery,true) },key={it.id}) { n -> Card(Modifier.fillMaxWidth()){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
+    items(notes.filter { !it.title.startsWith("[DAILY REVIEW] ") && !it.title.startsWith("[WEEKLY REVIEW] ") && (noteQuery.isBlank() || it.title.contains(noteQuery,true) || it.content.contains(noteQuery,true)) },key={it.id}) { n -> Card(Modifier.fillMaxWidth()){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
      Column(Modifier.weight(1f)){Text(n.title,style=MaterialTheme.typography.titleMedium);Text(n.content,maxLines=4,color=MaterialTheme.colorScheme.onSurfaceVariant)}
      IconButton(onClick={editingNote=n}){Icon(Icons.Default.Edit,contentDescription=if(arabic)"تعديل" else "Edit")}
      IconButton(onClick={onDeleteNote(n.id)}){Icon(Icons.Default.Delete,contentDescription=null)}
@@ -124,6 +132,27 @@ fun PlannerScreen(
      if(visibleEvents.isEmpty()) item { EmptyState(if(arabic)"مفيش مواعيد في الفترة دي" else "No events in this period",if(arabic)"غيّر الفترة أو أضف موعدًا جديدًا." else "Change the range or add a new event.") }
     }
    }
+   PlannerTab.REVIEWS -> {
+    val existingReview=notes.firstOrNull { it.title==reviewTitle }
+    Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+      FilterChip(selected=reviewMode=="DAY",onClick={reviewMode="DAY";reviewWins="";reviewLessons="";reviewNext=""},label={Text(if(arabic)"يومية" else "Daily")})
+      FilterChip(selected=reviewMode=="WEEK",onClick={reviewMode="WEEK";reviewWins="";reviewLessons="";reviewNext=""},label={Text(if(arabic)"أسبوعية" else "Weekly")})
+     }
+     Text(if(arabic)"راجع بهدوء، من غير جلد ذات. الهدف إنك تتعلم وتحسّن الخطوة الجاية." else "Review honestly, without self-judgment. Learn and improve the next step.",style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+     OutlinedTextField(value=reviewWins,onValueChange={reviewWins=it},modifier=Modifier.fillMaxWidth(),label={Text(if(arabic)"إيه اللي أنجزته؟" else "What went well?")},minLines=2)
+     OutlinedTextField(value=reviewLessons,onValueChange={reviewLessons=it},modifier=Modifier.fillMaxWidth(),label={Text(if(arabic)"إيه اللي محتاج يتحسّن؟" else "What could improve?")},minLines=2)
+     OutlinedTextField(value=reviewNext,onValueChange={reviewNext=it},modifier=Modifier.fillMaxWidth(),label={Text(if(arabic)"أهم خطوة جاية" else "Most important next step")},minLines=2)
+     Button(enabled=reviewWins.isNotBlank() || reviewLessons.isNotBlank() || reviewNext.isNotBlank(),onClick={
+      val body=(if(arabic)"الإنجازات:\n" else "Wins:\n")+reviewWins.trim()+"\n\n"+(if(arabic)"التحسين:\n" else "Improvements:\n")+reviewLessons.trim()+"\n\n"+(if(arabic)"الخطوة القادمة:\n" else "Next step:\n")+reviewNext.trim()
+      onSaveNote(existingReview?.id?:0L,reviewTitle,body)
+     },modifier=Modifier.fillMaxWidth()) { Text(if(arabic)"حفظ المراجعة" else "Save review") }
+     Text(if(arabic)"مراجعاتك السابقة" else "Previous reviews",style=MaterialTheme.typography.titleMedium)
+     val savedReviews=notes.filter { it.title.startsWith("[DAILY REVIEW] ") || it.title.startsWith("[WEEKLY REVIEW] ") }.sortedByDescending { it.updatedAt }
+     if(savedReviews.isEmpty()) Text(if(arabic)"لسه مفيش مراجعات محفوظة." else "No saved reviews yet.",color=MaterialTheme.colorScheme.onSurfaceVariant)
+     savedReviews.forEach { review -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) { Text(review.title.removePrefix("[DAILY REVIEW] ").let { if(review.title.startsWith("[DAILY REVIEW] ")) (if(arabic)"مراجعة يومية · " else "Daily review · ")+it else (if(arabic)"مراجعة أسبوعية · " else "Weekly review · ")+it },style=MaterialTheme.typography.titleSmall); Text(review.content,style=MaterialTheme.typography.bodySmall) } } }
+    }
+   }
    PlannerTab.HABITS -> LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
     item { SummaryCard(if(arabic)"إنجاز عادات النهارده" else "Today's habit progress","${checkIns.size} / ${habits.size}") }
     items(habits,key={it.id}) { h -> val done=checkIns.any{it.habitId==h.id};Card(Modifier.fillMaxWidth()){Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){
@@ -150,6 +179,7 @@ fun PlannerScreen(
     PlannerTab.NOTES->onSaveNote(note?.id?:0L,a,b)
     PlannerTab.CALENDAR->onSaveEvent(event?.id?:0L,a,b,d)
     PlannerTab.HABITS->onAddHabit(a,e.toIntOrNull()?:7)
+    PlannerTab.REVIEWS->Unit
    }
    showAdd=false;editingTask=null;editingProject=null;editingNote=null;editingEvent=null
   })

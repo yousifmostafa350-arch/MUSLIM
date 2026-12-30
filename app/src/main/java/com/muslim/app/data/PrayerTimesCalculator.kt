@@ -49,3 +49,15 @@ object PrayerTimesCalculator {
         return PrayerTimes(minute(fajr),minute(sunrise),minute(dhuhr),minute(asr),minute(maghrib),minute(isha))
     }
 }
+
+data class PrayerCity(val id:String,val nameAr:String,val nameEn:String,val latitude:Double,val longitude:Double)
+val egyptPrayerCities=listOf(
+    PrayerCity("suez","السويس","Suez",29.9668,32.5498),
+    PrayerCity("cairo","القاهرة","Cairo",30.0444,31.2357),
+    PrayerCity("alexandria","الإسكندرية","Alexandria",31.2001,29.9187),
+    PrayerCity("ismailia","الإسماعيلية","Ismailia",30.5965,32.2715),
+    PrayerCity("portsaid","بورسعيد","Port Said",31.2653,32.3019),
+    PrayerCity("aswan","أسوان","Aswan",24.0889,32.8998),
+    PrayerCity("tanta","طنطا","Tanta",30.7865,31.0004),
+    PrayerCity("mansoura","المنصورة","Mansoura",31.0409,31.3785)
+)

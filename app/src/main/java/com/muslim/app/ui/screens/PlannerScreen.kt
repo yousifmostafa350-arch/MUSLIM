@@ -26,7 +26,7 @@ private fun dateTimeText(value:Long):String = SimpleDateFormat("yyyy-MM-dd HH:mm
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlannerScreen(
- arabic:Boolean,tasks:List<TaskEntity>,projects:List<ProjectEntity>,notes:List<NoteEntity>,events:List<PlannerEventEntity>,habits:List<HabitEntity>,checkIns:List<HabitCheckInEntity>,weeklyCheckIns:List<HabitCheckInEntity>,
+ arabic:Boolean,tasks:List<TaskEntity>,projects:List<ProjectEntity>,notes:List<NoteEntity>,events:List<PlannerEventEntity>,habits:List<HabitEntity>,allCheckIns:List<HabitCheckInEntity>,checkIns:List<HabitCheckInEntity>,weeklyCheckIns:List<HabitCheckInEntity>,
  onSaveTask:(Long,String,String,Int,String,Long?)->Unit,onToggleTask:(TaskEntity)->Unit,onDeleteTask:(Long)->Unit,
  onSaveProject:(Long,String,String)->Unit,onDeleteProject:(Long)->Unit,onSaveNote:(Long,String,String)->Unit,onDeleteNote:(Long)->Unit,
  onSaveEvent:(Long,String,String,String)->Unit,onDeleteEvent:(Long)->Unit,onAddHabit:(String,Int)->Unit,onDeleteHabit:(Long)->Unit,onHabitDone:(Long,Boolean)->Unit

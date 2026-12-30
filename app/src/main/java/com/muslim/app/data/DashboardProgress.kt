@@ -25,7 +25,8 @@ data class DashboardProgress(
             checkIns: List<HabitCheckInEntity>,
             focusSessions: Int,
             focusMinutes: Int,
-            islamicDays: List<IslamicDailyLogEntity>
+            islamicDays: List<IslamicDailyLogEntity>,
+            daysElapsedThisWeek: Int
         ): DashboardProgress {
             val completedPrayers = islamicDays.sumOf { day ->
                 listOf(day.fajr, day.dhuhr, day.asr, day.maghrib, day.isha).count { it }
@@ -38,7 +39,7 @@ data class DashboardProgress(
                 focusSessions = focusSessions.coerceAtLeast(0),
                 focusMinutes = focusMinutes.coerceAtLeast(0),
                 completedPrayers = completedPrayers,
-                prayerTarget = islamicDays.size * 5,
+                prayerTarget = daysElapsedThisWeek.coerceIn(0, 7) * 5,
                 quranPages = islamicDays.sumOf { it.quranPages.coerceAtLeast(0) }
             )
         }

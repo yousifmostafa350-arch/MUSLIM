@@ -23,7 +23,7 @@ private fun dateTimeText(value:Long):String = SimpleDateFormat("yyyy-MM-dd HH:mm
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlannerScreen(
- arabic:Boolean,tasks:List<TaskEntity>,projects:List<ProjectEntity>,notes:List<NoteEntity>,events:List<PlannerEventEntity>,habits:List<HabitEntity>,checkIns:List<HabitCheckInEntity>,
+ arabic:Boolean,tasks:List<TaskEntity>,projects:List<ProjectEntity>,notes:List<NoteEntity>,events:List<PlannerEventEntity>,habits:List<HabitEntity>,checkIns:List<HabitCheckInEntity>,weeklyCheckIns:List<HabitCheckInEntity>,
  onSaveTask:(Long,String,String,Int,String,Long?)->Unit,onToggleTask:(TaskEntity)->Unit,onDeleteTask:(Long)->Unit,
  onSaveProject:(Long,String,String)->Unit,onDeleteProject:(Long)->Unit,onSaveNote:(Long,String,String)->Unit,onDeleteNote:(Long)->Unit,
  onSaveEvent:(Long,String,String,String)->Unit,onDeleteEvent:(Long)->Unit,onAddHabit:(String,Int)->Unit,onDeleteHabit:(Long)->Unit,onHabitDone:(Long,Boolean)->Unit
@@ -107,7 +107,12 @@ fun PlannerScreen(
     item { SummaryCard(if(arabic)"إنجاز عادات النهارده" else "Today's habit progress","${checkIns.size} / ${habits.size}") }
     items(habits,key={it.id}) { h -> val done=checkIns.any{it.habitId==h.id};Card(Modifier.fillMaxWidth()){Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){
      Checkbox(checked=done,onCheckedChange={onHabitDone(h.id,it)})
-     Column(Modifier.weight(1f)){Text(h.title,style=MaterialTheme.typography.titleMedium);Text(if(arabic)"الهدف: ${h.weeklyTarget} أيام أسبوعيًا" else "Target: ${h.weeklyTarget} days/week",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}
+     Column(Modifier.weight(1f)){
+      val weeklyDone=weeklyCheckIns.count{it.habitId==h.id}
+      Text(h.title,style=MaterialTheme.typography.titleMedium)
+      Text(if(arabic)"الأسبوع ده: $weeklyDone / ${h.weeklyTarget} أيام" else "This week: $weeklyDone / ${h.weeklyTarget} days",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+      LinearProgressIndicator(progress={(weeklyDone.toFloat()/h.weeklyTarget).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth().padding(top=5.dp))
+     }
      IconButton(onClick={onDeleteHabit(h.id)}){Icon(Icons.Default.Delete,contentDescription=null)}
     }} }
     if(habits.isEmpty()) item { EmptyState(if(arabic)"ابنِ عادة كويسة" else "Build a good habit",if(arabic)"ابدأ بعادة صغيرة تقدر تلتزم بيها." else "Start with a small habit you can keep.") }

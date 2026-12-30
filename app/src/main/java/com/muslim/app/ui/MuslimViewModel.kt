@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 
 class MuslimViewModel(private val repository:DashboardRepository,private val planner:PlannerRepository,private val preferences:UserPreferences):ViewModel() {
@@ -18,6 +19,8 @@ class MuslimViewModel(private val repository:DashboardRepository,private val pla
     val habits=planner.habits.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
     private val todayKey=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date())
     val todayCheckIns=planner.checkIns(todayKey).stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
+    private val weekStartKey=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Calendar.getInstance().apply { val offset=(get(Calendar.DAY_OF_WEEK)+5)%7; add(Calendar.DAY_OF_YEAR,-offset) }.time)
+    val weeklyCheckIns=planner.checkInsBetween(weekStartKey,todayKey).stateIn(viewModelScope,SharingStarted.WhileSubscribed(5_000),emptyList())
 
     init { viewModelScope.launch { repository.initialize() } }
     fun renameDashboard(name:String)=viewModelScope.launch { repository.rename(name) }

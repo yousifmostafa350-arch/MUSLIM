@@ -10,16 +10,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.muslim.app.data.DashboardContent
+import com.muslim.app.data.*
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 @Composable
-fun DashboardScreen(content:DashboardContent?,arabic:Boolean,compact:Boolean,onRename:(String)->Unit) {
+fun DashboardScreen(content:DashboardContent?,arabic:Boolean,compact:Boolean,tasks:List<TaskEntity>,habits:List<HabitEntity>,weeklyCheckIns:List<HabitCheckInEntity>,focusSessions:Int,focusMinutes:Int,weeklyIslamicDays:List<IslamicDailyLogEntity>,onRename:(String)->Unit) {
     var editing by remember { mutableStateOf(false) }
     var name by remember(content?.dashboard?.name) { mutableStateOf(content?.dashboard?.name ?: "الرئيسية") }
-    val date = remember(arabic) {
+    val progress = remember(tasks,habits,weeklyCheckIns,focusSessions,focusMinutes,weeklyIslamicDays) { DashboardProgress.calculate(tasks,habits,weeklyCheckIns,focusSessions,focusMinutes,weeklyIslamicDays) }\n    val date = remember(arabic) {
         SimpleDateFormat("EEEE، d MMMM yyyy",if(arabic) Locale("ar") else Locale.ENGLISH).format(Date())
     }
     LazyColumn(
@@ -47,6 +47,42 @@ fun DashboardScreen(content:DashboardContent?,arabic:Boolean,compact:Boolean,onR
                 }
             }
         }
+        item {
+            Text(if(arabic) "ملخص الإنجاز" else "Progress overview",style=MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(10.dp))
+            Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    ProgressStatCard(
+                        if(arabic) "المهام المكتملة" else "Tasks completed",
+                        "${progress.completedTasks} / ${progress.totalTasks}",
+                        progress.taskRatio, Modifier.weight(1f)
+                    )
+                    ProgressStatCard(
+                        if(arabic) "العادات الأسبوعية" else "Weekly habits",
+                        "${progress.completedHabitDays} / ${progress.targetHabitDays}",
+                        progress.habitRatio, Modifier.weight(1f)
+                    )
+                }
+                Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    ProgressStatCard(
+                        if(arabic) "جلسات التركيز" else "Focus sessions",
+                        "${progress.focusSessions} · ${progress.focusMinutes} ${if(arabic) "دقيقة" else "min"}",
+                        null, Modifier.weight(1f)
+                    )
+                    ProgressStatCard(
+                        if(arabic) "الصلوات المسجلة" else "Prayers logged",
+                        "${progress.completedPrayers} / ${progress.prayerTarget}",
+                        progress.prayerRatio, Modifier.weight(1f)
+                    )
+                }
+                Card(Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                        Text(if(arabic) "صفحات القرآن هذا الأسبوع" else "Quran pages this week",style=MaterialTheme.typography.titleSmall)
+                        Text(progress.quranPages.toString(),style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
         item { Text(if(arabic) "لوحة التحكم" else "Dashboard",style=MaterialTheme.typography.titleLarge) }
         if(content==null) item { CircularProgressIndicator() }
         else items(content.widgets,key={it.id}) { widget ->
@@ -66,4 +102,16 @@ fun DashboardScreen(content:DashboardContent?,arabic:Boolean,compact:Boolean,onR
         confirmButton={TextButton(onClick={onRename(name);editing=false}){Text(if(arabic) "حفظ" else "Save")}},
         dismissButton={TextButton(onClick={editing=false}){Text(if(arabic) "إلغاء" else "Cancel")}}
     )
+}
+
+
+@Composable
+private fun ProgressStatCard(label:String,value:String,progress:Float?,modifier:Modifier=Modifier) {
+    Card(modifier) {
+        Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            Text(label,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value,style=MaterialTheme.typography.titleMedium)
+            if(progress!=null) LinearProgressIndicator(progress={progress},modifier=Modifier.fillMaxWidth())
+        }
+    }
 }

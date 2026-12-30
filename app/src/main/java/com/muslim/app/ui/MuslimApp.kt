@@ -35,10 +35,10 @@ private val destinations=listOf(
     composable("home"){DashboardScreen(dashboard,arabic,settings.compactDashboard,viewModel::renameDashboard)}
     composable("settings"){SettingsScreen(arabic,settings.compactDashboard,viewModel::setLanguage,viewModel::setCompactDashboard)}
     composable("planner"){PlannerScreen(arabic,viewModel.tasks.collectAsState().value,viewModel.projects.collectAsState().value,viewModel.notes.collectAsState().value,viewModel.events.collectAsState().value,viewModel.habits.collectAsState().value,viewModel.allCheckIns.collectAsState().value,viewModel.todayCheckIns.collectAsState().value,viewModel.weeklyCheckIns.collectAsState().value,viewModel::saveTask,viewModel::toggleTask,viewModel::deleteTask,viewModel::saveProject,viewModel::deleteProject,viewModel::saveNote,viewModel::deleteNote,viewModel::saveEvent,viewModel::deleteEvent,viewModel::addHabit,viewModel::deleteHabit,viewModel::setHabitDone)}
-    composable("focus"){SectionScreen(if(arabic)"التركيز" else "Focus",if(arabic)"جلسات التركيز وحظر التطبيقات ضمن المرحلة الرابعة." else "Focus sessions and app blocking are planned for Phase 4.")}
+    composable("focus"){FocusScreen(arabic)}
     composable("assistant"){SectionScreen(if(arabic)"المساعد الذكي" else "AI Assistant",if(arabic)"المساعد وتنفيذ الأوامر ضمن المرحلة الثالثة." else "AI assistant and command execution are planned for Phase 3.")}
     composable("inbox"){SectionScreen(if(arabic)"مركز الإشعارات" else "Inbox",if(arabic)"إدارة الإشعارات ضمن المرحلة الخامسة." else "Notification management is planned for Phase 5.")}
-    composable("islamic"){SectionScreen(if(arabic)"حياتي الإسلامية" else "Islamic Life",if(arabic)"الصلاة والقرآن والأذكار ضمن المرحلة التاسعة." else "Prayer, Quran and adhkar are planned for Phase 9.")}
+    composable("islamic"){IslamicLifeScreen(arabic)}
    }
   }
  }

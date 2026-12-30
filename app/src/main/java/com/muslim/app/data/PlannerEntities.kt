@@ -3,6 +3,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.text.SimpleDateFormat
+import java.text.ParsePosition
 import java.util.Locale
 
 @Entity(tableName="tasks")
@@ -27,7 +28,11 @@ object PlannerValidation {
     fun cleanTitle(value:String):String? = value.trim().takeIf { it.isNotEmpty() }
     fun cleanDescription(value:String):String = value.trim()
     fun validWeeklyTarget(value:Int):Int = value.coerceIn(1,7)
-    fun parseDateTime(value:String):Long? = try {
-        SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).apply { isLenient=false }.parse(value.trim())?.time
-    } catch (_:Exception) { null }
+    fun parseDateTime(value:String):Long? {
+        val input=value.trim()
+        val format=SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).apply { isLenient=false }
+        val position=ParsePosition(0)
+        val parsed=format.parse(input,position)
+        return if(parsed!=null && position.index==input.length) parsed.time else null
+    }
 }

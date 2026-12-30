@@ -1,24 +1,19 @@
 package com.muslim.app.notifications
 
-import android.Manifest
 import android.app.AlarmManager
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
+import com.muslim.app.data.MuslimDatabase
 import com.muslim.app.data.TaskEntity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
 object TaskReminderScheduler {
-    private const val CHANNEL_ID = "task_deadlines"
     private const val ACTION = "com.muslim.app.TASK_DEADLINE"
     private const val PREFS = "task_reminder_state"
     private const val TASKS_KEY = "scheduled_tasks"
@@ -27,7 +22,7 @@ object TaskReminderScheduler {
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         cancelPending(context, alarm)
         val now = System.currentTimeMillis()
-        val active = tasks.filter { !it.isCompleted && it.dueAt != null && it.dueAt > now }
+        val active = tasks.filter { !it.isCompleted && !it.isArchived && it.dueAt != null && it.dueAt > now }
         val stored = JSONArray()
         active.forEach { task ->
             val due = task.dueAt ?: return@forEach
@@ -52,7 +47,10 @@ object TaskReminderScheduler {
             val intent = Intent(context, TaskReminderReceiver::class.java).setAction(ACTION)
             val pending = PendingIntent.getBroadcast(context, requestCode(id), intent,
                 PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
-            if (pending != null) { alarm.cancel(pending); pending.cancel() }
+            if (pending != null) {
+                alarm.cancel(pending)
+                pending.cancel()
+            }
         }
     }
 
@@ -64,35 +62,38 @@ object TaskReminderScheduler {
         val tasks = buildList {
             for (index in 0 until stored.length()) {
                 val item = stored.optJSONObject(index) ?: continue
-                add(TaskEntity(id=item.optLong("id"), title=item.optString("title"),
-                    description=item.optString("description"), dueAt=item.optLong("dueAt")))
+                add(TaskEntity(id = item.optLong("id"), title = item.optString("title"),
+                    description = item.optString("description"), dueAt = item.optLong("dueAt")))
             }
         }
         schedule(context, tasks, prefs.getBoolean("arabic", true))
     }
 
-    internal fun showNotification(context: Context, intent: Intent) {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+    internal suspend fun showNotification(context: Context, intent: Intent) {
         val arabic = intent.getBooleanExtra("arabic", true)
         val title = intent.getStringExtra("title").orEmpty().ifBlank { if (arabic) "مهمة مستحقة" else "Task due" }
         val description = intent.getStringExtra("description").orEmpty()
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(NotificationChannel(CHANNEL_ID,
-                if (arabic) "تذكيرات المهام" else "Task reminders", NotificationManager.IMPORTANCE_DEFAULT))
-        }
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle(if (arabic) "موعد المهمة: $title" else "Task due: $title")
-            .setContentText(description.ifBlank { if (arabic) "حان وقت تنفيذ المهمة." else "It's time to work on this task." })
-            .setAutoCancel(true).build()
-        NotificationManagerCompat.from(context).notify(requestCode(intent.getLongExtra("task_id", 0L)), notification)
+        NotificationCenter.send(
+            context = context,
+            dao = MuslimDatabase.getInstance(context).inboxDao(),
+            type = NotificationPolicy.TYPE_TASK,
+            notificationId = requestCode(intent.getLongExtra("task_id", 0L)) + 10_000,
+            title = if (arabic) "موعد المهمة: $title" else "Task due: $title",
+            body = description.ifBlank { if (arabic) "حان وقت تنفيذ المهمة." else "It's time to work on this task." },
+            arabic = arabic
+        )
     }
 }
 
 class TaskReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        TaskReminderScheduler.showNotification(context, intent)
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                TaskReminderScheduler.showNotification(context, intent)
+            } finally {
+                pendingResult.finish()
+            }
+        }
     }
 }

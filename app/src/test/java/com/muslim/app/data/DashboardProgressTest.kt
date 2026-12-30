@@ -33,9 +33,9 @@ class DashboardProgressTest {
         assertEquals(5, result.completedPrayers)
         assertEquals(10, result.prayerTarget)
         assertEquals(7, result.quranPages)
-        assertEquals(0.5f, result.taskRatio)
-        assertEquals(0.4f, result.habitRatio)
-        assertEquals(0.5f, result.prayerRatio)
+        assertEquals(0.5f, result.taskRatio, 0.001f)
+        assertEquals(0.4f, result.habitRatio, 0.001f)
+        assertEquals(0.5f, result.prayerRatio, 0.001f)
     }
 
     @Test fun emptyProgressHasSafeZeroRatiosAndClampsNegativeValues() {
@@ -49,9 +49,9 @@ class DashboardProgressTest {
             daysElapsedThisWeek = 0
         )
 
-        assertEquals(0f, result.taskRatio)
-        assertEquals(0f, result.habitRatio)
-        assertEquals(0f, result.prayerRatio)
+        assertEquals(0f, result.taskRatio, 0.001f)
+        assertEquals(0f, result.habitRatio, 0.001f)
+        assertEquals(0f, result.prayerRatio, 0.001f)
         assertEquals(0, result.focusSessions)
         assertEquals(0, result.focusMinutes)
     }

@@ -22,6 +22,18 @@ import java.util.Locale
 
 private enum class PlannerTab { TASKS,PROJECTS,NOTES,CALENDAR,HABITS,REVIEWS }
 private fun dateTimeText(value:Long):String = SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.US).format(Date(value))
+private fun habitStreak(checkIns:List<HabitCheckInEntity>,habitId:Long):Int {
+ val dates=checkIns.asSequence().filter { it.habitId==habitId }.map { it.dateKey }.toSet()
+ val cursor=Calendar.getInstance()
+ val today=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(cursor.time)
+ if(today !in dates) cursor.add(Calendar.DAY_OF_YEAR,-1)
+ var streak=0
+ while(SimpleDateFormat("yyyy-MM-dd",Locale.US).format(cursor.time) in dates && streak<3660) {
+  streak++
+  cursor.add(Calendar.DAY_OF_YEAR,-1)
+ }
+ return streak
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -163,6 +175,8 @@ fun PlannerScreen(
       val weeklyDone=weeklyCheckIns.count{it.habitId==h.id}
       Text(h.title,style=MaterialTheme.typography.titleMedium)
       Text(if(arabic)"الأسبوع ده: $weeklyDone / ${h.weeklyTarget} أيام" else "This week: $weeklyDone / ${h.weeklyTarget} days",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+      val streak=habitStreak(allCheckIns,h.id)
+      Text(if(arabic)"السلسلة الحالية: $streak يوم" else "Current streak: $streak days",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
       LinearProgressIndicator(progress={(weeklyDone.toFloat()/h.weeklyTarget).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth().padding(top=5.dp))
      }
      IconButton(onClick={onDeleteHabit(h.id)}){Icon(Icons.Default.Delete,contentDescription=null)}

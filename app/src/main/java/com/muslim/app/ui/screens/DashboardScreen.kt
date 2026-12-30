@@ -19,7 +19,8 @@ import java.util.Locale
 fun DashboardScreen(content:DashboardContent?,arabic:Boolean,compact:Boolean,tasks:List<TaskEntity>,habits:List<HabitEntity>,weeklyCheckIns:List<HabitCheckInEntity>,focusSessions:Int,focusMinutes:Int,weeklyIslamicDays:List<IslamicDailyLogEntity>,weeklyDaysElapsed:Int,onRename:(String)->Unit) {
     var editing by remember { mutableStateOf(false) }
     var name by remember(content?.dashboard?.name) { mutableStateOf(content?.dashboard?.name ?: "الرئيسية") }
-    val progress = remember(tasks,habits,weeklyCheckIns,focusSessions,focusMinutes,weeklyIslamicDays) { DashboardProgress.calculate(tasks,habits,weeklyCheckIns,focusSessions,focusMinutes,weeklyIslamicDays,weeklyDaysElapsed) }\n    val date = remember(arabic) {
+    val progress = remember(tasks,habits,weeklyCheckIns,focusSessions,focusMinutes,weeklyIslamicDays,weeklyDaysElapsed) { DashboardProgress.calculate(tasks,habits,weeklyCheckIns,focusSessions,focusMinutes,weeklyIslamicDays,weeklyDaysElapsed) }
+    val date = remember(arabic) {
         SimpleDateFormat("EEEE، d MMMM yyyy",if(arabic) Locale("ar") else Locale.ENGLISH).format(Date())
     }
     LazyColumn(

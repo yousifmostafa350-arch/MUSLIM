@@ -23,7 +23,7 @@ class MuslimViewModel(private val repository:DashboardRepository,private val pla
     fun renameDashboard(name:String)=viewModelScope.launch { repository.rename(name) }
     fun setLanguage(language:String)=viewModelScope.launch { preferences.setLanguage(language) }
     fun setCompactDashboard(value:Boolean)=viewModelScope.launch { preferences.setCompactDashboard(value) }
-    fun saveTask(id:Long,title:String,description:String,priority:Int,dueDateTime:String)=viewModelScope.launch { planner.saveTask(id,title,description,priority,dueDateTime) }
+    fun saveTask(id:Long,title:String,description:String,priority:Int,dueDateTime:String,projectId:Long?)=viewModelScope.launch { planner.saveTask(id,title,description,priority,dueDateTime,projectId) }
     fun toggleTask(task:TaskEntity)=viewModelScope.launch { planner.toggleTask(task) }
     fun deleteTask(id:Long)=viewModelScope.launch { planner.deleteTask(id) }
     fun saveProject(id:Long,title:String,description:String)=viewModelScope.launch { planner.saveProject(id,title,description) }

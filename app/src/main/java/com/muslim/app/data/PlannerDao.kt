@@ -39,5 +39,7 @@ interface PlannerDao {
     @Query("SELECT * FROM islamic_daily_logs WHERE dateKey=:dateKey LIMIT 1") fun observeIslamicDay(dateKey:String):Flow<IslamicDailyLogEntity?>
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveIslamicDay(log:IslamicDailyLogEntity)
     @Query("SELECT COUNT(*) FROM focus_sessions") fun observeFocusSessionCount():Flow<Int>
+    @Query("SELECT COALESCE(SUM(durationMinutes),0) FROM focus_sessions") fun observeFocusSessionMinutes():Flow<Int>
+    @Query("SELECT * FROM islamic_daily_logs WHERE dateKey>=:startDateKey AND dateKey<=:endDateKey ORDER BY dateKey ASC") fun observeIslamicDaysBetween(startDateKey:String,endDateKey:String):Flow<List<IslamicDailyLogEntity>>
     @Insert suspend fun insertFocusSession(session:FocusSessionEntity):Long
 }

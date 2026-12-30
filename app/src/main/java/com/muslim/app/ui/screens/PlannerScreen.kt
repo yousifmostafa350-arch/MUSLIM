@@ -1,6 +1,8 @@
 package com.muslim.app.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -41,7 +43,7 @@ fun PlannerScreen(
  var reviewWins by remember { mutableStateOf("") }
  var reviewLessons by remember { mutableStateOf("") }
  var reviewNext by remember { mutableStateOf("") }
- val reviewDate=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(Date())
+ val reviewDate=SimpleDateFormat("yyyy-MM-dd",Locale.US).format(if(reviewMode=="DAY") Date() else Calendar.getInstance().apply { val offset=(get(Calendar.DAY_OF_WEEK)+5)%7; add(Calendar.DAY_OF_YEAR,-offset) }.time)
  val reviewPrefix=if(reviewMode=="DAY") "[DAILY REVIEW] " else "[WEEKLY REVIEW] "
  val reviewTitle=reviewPrefix+reviewDate
  Column(Modifier.fillMaxSize().padding(horizontal=16.dp,vertical=12.dp)) {
@@ -134,7 +136,7 @@ fun PlannerScreen(
    }
    PlannerTab.REVIEWS -> {
     val existingReview=notes.firstOrNull { it.title==reviewTitle }
-    Column(verticalArrangement=Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
      Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
       FilterChip(selected=reviewMode=="DAY",onClick={reviewMode="DAY";reviewWins="";reviewLessons="";reviewNext=""},label={Text(if(arabic)"يومية" else "Daily")})
       FilterChip(selected=reviewMode=="WEEK",onClick={reviewMode="WEEK";reviewWins="";reviewLessons="";reviewNext=""},label={Text(if(arabic)"أسبوعية" else "Weekly")})

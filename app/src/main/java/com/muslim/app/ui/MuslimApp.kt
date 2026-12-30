@@ -7,6 +7,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
+import com.muslim.app.notifications.PrayerReminderScheduler
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.navigation.compose.*
 import com.muslim.app.ui.screens.*
@@ -26,6 +29,11 @@ private val destinations=listOf(
  val dashboard by viewModel.dashboard.collectAsState()
  val arabic=settings.language=="ar"
  val nav=rememberNavController()
+ val context=LocalContext.current
+ LaunchedEffect(settings.prayerNotificationsEnabled,settings.prayerCity,settings.language) {
+  if(settings.prayerNotificationsEnabled) PrayerReminderScheduler.schedule(context,settings.prayerCity,arabic)
+  else PrayerReminderScheduler.cancel(context)
+ }
  val route=nav.currentBackStackEntryAsState().value?.destination?.route?:"home"
  CompositionLocalProvider(LocalLayoutDirection provides if(arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
   Scaffold(bottomBar={ NavigationBar { destinations.forEach { item ->
@@ -38,7 +46,7 @@ private val destinations=listOf(
     composable("focus"){FocusScreen(arabic,viewModel.focusSessionCount.collectAsState().value,viewModel::recordFocusSession)}
     composable("assistant"){SectionScreen(if(arabic)"المساعد الذكي" else "AI Assistant",if(arabic)"المساعد وتنفيذ الأوامر ضمن المرحلة الثالثة." else "AI assistant and command execution are planned for Phase 3.")}
     composable("inbox"){SectionScreen(if(arabic)"مركز الإشعارات" else "Inbox",if(arabic)"إدارة الإشعارات ضمن المرحلة الخامسة." else "Notification management is planned for Phase 5.")}
-    composable("islamic"){IslamicLifeScreen(arabic,viewModel.islamicToday.collectAsState().value,viewModel::saveIslamicDay,settings.prayerCity,viewModel::setPrayerCity)}
+    composable("islamic"){IslamicLifeScreen(arabic,viewModel.islamicToday.collectAsState().value,viewModel::saveIslamicDay,settings.prayerCity,viewModel::setPrayerCity,settings.prayerNotificationsEnabled,viewModel::setPrayerNotifications)}
    }
   }
  }

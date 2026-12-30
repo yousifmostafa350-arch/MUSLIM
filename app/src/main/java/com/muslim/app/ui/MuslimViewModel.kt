@@ -30,6 +30,7 @@ class MuslimViewModel(private val repository:DashboardRepository,private val pla
     fun setLanguage(language:String)=viewModelScope.launch { preferences.setLanguage(language) }
     fun setCompactDashboard(value:Boolean)=viewModelScope.launch { preferences.setCompactDashboard(value) }
     fun setPrayerCity(value:String)=viewModelScope.launch { preferences.setPrayerCity(value) }
+    fun setPrayerNotifications(value:Boolean)=viewModelScope.launch { preferences.setPrayerNotifications(value) }
     fun saveTask(id:Long,title:String,description:String,priority:Int,dueDateTime:String,projectId:Long?)=viewModelScope.launch { planner.saveTask(id,title,description,priority,dueDateTime,projectId) }
     fun toggleTask(task:TaskEntity)=viewModelScope.launch { planner.toggleTask(task) }
     fun deleteTask(id:Long)=viewModelScope.launch { planner.deleteTask(id) }

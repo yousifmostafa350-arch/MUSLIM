@@ -9,6 +9,10 @@ class PlannerRepository(private val dao:PlannerDao) {
     val habits:Flow<List<HabitEntity>> = dao.observeHabits()
     val allCheckIns:Flow<List<HabitCheckInEntity>> = dao.observeAllCheckIns()
     fun checkIns(dateKey:String):Flow<List<HabitCheckInEntity>> = dao.observeCheckIns(dateKey)
+    fun islamicDay(dateKey:String):Flow<IslamicDailyLogEntity?> = dao.observeIslamicDay(dateKey)
+    val focusSessionCount:Flow<Int> = dao.observeFocusSessionCount()
+    suspend fun saveIslamicDay(log:IslamicDailyLogEntity) = dao.saveIslamicDay(log.copy(updatedAt=System.currentTimeMillis()))
+    suspend fun recordFocusSession(minutes:Int) { if(minutes>0) dao.insertFocusSession(FocusSessionEntity(durationMinutes=minutes)) }
     fun checkInsBetween(startDateKey:String,endDateKey:String):Flow<List<HabitCheckInEntity>> = dao.observeCheckInsBetween(startDateKey,endDateKey)
 
     suspend fun saveTask(id:Long=0,title:String,description:String="",priority:Int=1,dueDateTime:String="",projectId:Long?=null) {

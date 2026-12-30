@@ -31,6 +31,7 @@ interface PlannerDao {
     @Query("DELETE FROM habits WHERE id=:id") suspend fun deleteHabit(id:Long)
 
     @Query("SELECT * FROM habit_checkins WHERE dateKey=:dateKey") fun observeCheckIns(dateKey:String):Flow<List<HabitCheckInEntity>>
+    @Query("SELECT * FROM habit_checkins WHERE dateKey>=:startDateKey AND dateKey<=:endDateKey") fun observeCheckInsBetween(startDateKey:String,endDateKey:String):Flow<List<HabitCheckInEntity>>
     @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insertCheckIn(checkIn:HabitCheckInEntity):Long
     @Query("DELETE FROM habit_checkins WHERE habitId=:habitId AND dateKey=:dateKey") suspend fun deleteCheckIn(habitId:Long,dateKey:String)
 }

@@ -1,7 +1,7 @@
 name: Android build and tests
 on:
   push:
-    branches: [main, phase-1-foundation]
+    branches: [phase-1-foundation]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -17,6 +17,8 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Run unit tests

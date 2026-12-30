@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.LaunchedEffect
 import com.muslim.app.notifications.PrayerReminderScheduler
+import com.muslim.app.notifications.TaskReminderScheduler
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.navigation.compose.*
 import com.muslim.app.ui.screens.*
@@ -27,6 +28,7 @@ private val destinations=listOf(
 @Composable fun MuslimApp(viewModel:MuslimViewModel) {
  val settings by viewModel.settings.collectAsState()
  val dashboard by viewModel.dashboard.collectAsState()
+ val tasks by viewModel.tasks.collectAsState()
  val arabic=settings.language=="ar"
  val nav=rememberNavController()
  val context=LocalContext.current
@@ -34,15 +36,18 @@ private val destinations=listOf(
   if(settings.prayerNotificationsEnabled) PrayerReminderScheduler.schedule(context,settings.prayerCity,arabic)
   else PrayerReminderScheduler.cancel(context)
  }
+ LaunchedEffect(tasks,settings.language) {
+  TaskReminderScheduler.schedule(context,tasks,arabic)
+ }
  val route=nav.currentBackStackEntryAsState().value?.destination?.route?:"home"
  CompositionLocalProvider(LocalLayoutDirection provides if(arabic) LayoutDirection.Rtl else LayoutDirection.Ltr) {
   Scaffold(bottomBar={ NavigationBar { destinations.forEach { item ->
    NavigationBarItem(selected=route==item.route,onClick={nav.navigate(item.route){popUpTo("home"){saveState=true};launchSingleTop=true;restoreState=true}},icon={Icon(item.icon,contentDescription=null)},label={Text(if(arabic)item.ar else item.en)})
   } } }) { padding ->
    NavHost(navController=nav,startDestination="home",modifier=Modifier.padding(padding)) {
-    composable("home"){DashboardScreen(dashboard,arabic,settings.compactDashboard,viewModel.tasks.collectAsState().value,viewModel.habits.collectAsState().value,viewModel.weeklyCheckIns.collectAsState().value,viewModel.focusSessionCount.collectAsState().value,viewModel.focusSessionMinutes.collectAsState().value,viewModel.weeklyIslamicDays.collectAsState().value,viewModel.weeklyDaysElapsed,viewModel::renameDashboard)}
+    composable("home"){DashboardScreen(dashboard,arabic,settings.compactDashboard,tasks,viewModel.habits.collectAsState().value,viewModel.weeklyCheckIns.collectAsState().value,viewModel.focusSessionCount.collectAsState().value,viewModel.focusSessionMinutes.collectAsState().value,viewModel.weeklyIslamicDays.collectAsState().value,viewModel.weeklyDaysElapsed,viewModel::renameDashboard)}
     composable("settings"){SettingsScreen(arabic,settings.compactDashboard,viewModel::setLanguage,viewModel::setCompactDashboard)}
-    composable("planner"){PlannerScreen(arabic,viewModel.tasks.collectAsState().value,viewModel.projects.collectAsState().value,viewModel.notes.collectAsState().value,viewModel.events.collectAsState().value,viewModel.habits.collectAsState().value,viewModel.allCheckIns.collectAsState().value,viewModel.todayCheckIns.collectAsState().value,viewModel.weeklyCheckIns.collectAsState().value,viewModel::saveTask,viewModel::toggleTask,viewModel::deleteTask,viewModel::saveProject,viewModel::deleteProject,viewModel::saveNote,viewModel::deleteNote,viewModel::saveEvent,viewModel::deleteEvent,viewModel::addHabit,viewModel::deleteHabit,viewModel::setHabitDone)}
+    composable("planner"){PlannerScreen(arabic,tasks,viewModel.projects.collectAsState().value,viewModel.notes.collectAsState().value,viewModel.events.collectAsState().value,viewModel.habits.collectAsState().value,viewModel.allCheckIns.collectAsState().value,viewModel.todayCheckIns.collectAsState().value,viewModel.weeklyCheckIns.collectAsState().value,viewModel::saveTask,viewModel::toggleTask,viewModel::deleteTask,viewModel::saveProject,viewModel::deleteProject,viewModel::saveNote,viewModel::deleteNote,viewModel::saveEvent,viewModel::deleteEvent,viewModel::addHabit,viewModel::deleteHabit,viewModel::setHabitDone)}
     composable("focus"){FocusScreen(arabic,viewModel.focusSessionCount.collectAsState().value,viewModel::recordFocusSession)}
     composable("assistant"){SectionScreen(if(arabic)"المساعد الذكي" else "AI Assistant",if(arabic)"المساعد وتنفيذ الأوامر ضمن المرحلة الثالثة." else "AI assistant and command execution are planned for Phase 3.")}
     composable("inbox"){SectionScreen(if(arabic)"مركز الإشعارات" else "Inbox",if(arabic)"إدارة الإشعارات ضمن المرحلة الخامسة." else "Notification management is planned for Phase 5.")}

@@ -23,14 +23,14 @@ class MuslimViewModel(private val repository:DashboardRepository,private val pla
     fun renameDashboard(name:String)=viewModelScope.launch { repository.rename(name) }
     fun setLanguage(language:String)=viewModelScope.launch { preferences.setLanguage(language) }
     fun setCompactDashboard(value:Boolean)=viewModelScope.launch { preferences.setCompactDashboard(value) }
-    fun addTask(title:String,description:String)=viewModelScope.launch { planner.addTask(title,description) }
+    fun saveTask(id:Long,title:String,description:String,priority:Int,dueDateTime:String)=viewModelScope.launch { planner.saveTask(id,title,description,priority,dueDateTime) }
     fun toggleTask(task:TaskEntity)=viewModelScope.launch { planner.toggleTask(task) }
     fun deleteTask(id:Long)=viewModelScope.launch { planner.deleteTask(id) }
     fun addProject(title:String,description:String)=viewModelScope.launch { planner.addProject(title,description) }
     fun deleteProject(id:Long)=viewModelScope.launch { planner.deleteProject(id) }
-    fun addNote(title:String,content:String)=viewModelScope.launch { planner.addNote(title,content) }
+    fun saveNote(id:Long,title:String,content:String)=viewModelScope.launch { planner.saveNote(id,title,content) }
     fun deleteNote(id:Long)=viewModelScope.launch { planner.deleteNote(id) }
-    fun addEvent(title:String,description:String)=viewModelScope.launch { planner.addEvent(title,description) }
+    fun saveEvent(id:Long,title:String,description:String,dateTime:String)=viewModelScope.launch { planner.saveEvent(id,title,description,dateTime) }
     fun deleteEvent(id:Long)=viewModelScope.launch { planner.deleteEvent(id) }
     fun addHabit(title:String,target:Int)=viewModelScope.launch { planner.addHabit(title,target) }
     fun deleteHabit(id:Long)=viewModelScope.launch { planner.deleteHabit(id) }

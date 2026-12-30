@@ -6,16 +6,18 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 private val Context.settingsStore by preferencesDataStore(name="user_settings")
-data class AppSettings(val language: String="ar", val compactDashboard: Boolean=false)
+data class AppSettings(val language: String="ar", val compactDashboard: Boolean=false, val prayerCity:String="suez")
 
 class UserPreferences(private val context: Context) {
     private object Keys {
         val language = stringPreferencesKey("language")
         val compact = booleanPreferencesKey("compact_dashboard")
+        val prayerCity = stringPreferencesKey("prayer_city")
     }
     val settings: Flow<AppSettings> = context.settingsStore.data.map { p ->
-        AppSettings(p[Keys.language] ?: "ar", p[Keys.compact] ?: false)
+        AppSettings(p[Keys.language] ?: "ar", p[Keys.compact] ?: false, p[Keys.prayerCity] ?: "suez")
     }
     suspend fun setLanguage(language: String) { context.settingsStore.edit { it[Keys.language] = language } }
     suspend fun setCompactDashboard(value: Boolean) { context.settingsStore.edit { it[Keys.compact] = value } }
+    suspend fun setPrayerCity(value:String) { context.settingsStore.edit { it[Keys.prayerCity] = value } }
 }

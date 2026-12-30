@@ -22,18 +22,21 @@ object FocusTimerStore {
         val prefs=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
         val duration=prefs.getInt("duration",25).coerceIn(1,180)
         val deadline=prefs.getLong("deadline_at",0L)
-        val running=prefs.getBoolean("running",false) && deadline>System.currentTimeMillis()
+        val wasRunning=prefs.getBoolean("running",false)
+        val now=System.currentTimeMillis()
+        val running=wasRunning && deadline>now
+        val expired=wasRunning && deadline>0L && deadline<=now
         val saved=prefs.getLong("remaining_ms",duration*60_000L)
-        val remaining=if(running)(deadline-System.currentTimeMillis()).coerceAtLeast(0L) else saved.coerceAtLeast(0L)
+        val remaining=when { running -> deadline-now; expired -> 0L; else -> saved.coerceAtLeast(0L) }
         return State(duration,remaining,deadline,running,prefs.getBoolean("handled",true))
     }
 
-    fun start(context:Context,duration:Int,remainingMillis:Long):Long {
+    fun start(context:Context,duration:Int,remainingMillis:Long,arabic:Boolean):Long {
         val deadline=System.currentTimeMillis()+remainingMillis.coerceAtLeast(1_000L)
         context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
             .putInt("duration",duration).putLong("remaining_ms",remainingMillis)
             .putLong("deadline_at",deadline).putBoolean("running",true).putBoolean("handled",false).apply()
-        schedule(context,deadline,duration)
+        schedule(context,deadline,duration,arabic)
         return deadline
     }
 
@@ -55,9 +58,10 @@ object FocusTimerStore {
         context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putBoolean("handled",true).putBoolean("running",false).putLong("remaining_ms",0L).apply()
     }
 
-    private fun schedule(context:Context,deadline:Long,duration:Int) {
+    private fun schedule(context:Context,deadline:Long,duration:Int,arabic:Boolean) {
         val alarm=context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val intent=Intent(context,FocusTimerReceiver::class.java).setAction("com.muslim.app.FOCUS_FINISHED").putExtra("duration",duration)
+        val intent=Intent(context,FocusTimerReceiver::class.java).setAction("com.muslim.app.FOCUS_FINISHED")
+            .putExtra("duration",duration).putExtra("arabic",arabic)
         val pending=PendingIntent.getBroadcast(context,7101,intent,PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,deadline,pending)
     }
@@ -68,12 +72,11 @@ object FocusTimerStore {
         if(pending!=null){(context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending);pending.cancel()}
     }
 
-    internal fun notifyFinished(context:Context,duration:Int) {
+    internal fun notifyFinished(context:Context,duration:Int,arabic:Boolean) {
         if(Build.VERSION.SDK_INT>=33 && ContextCompat.checkSelfPermission(context,Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)return
         val channel="focus_completed"
         val manager=context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel(channel,"Focus sessions",NotificationManager.IMPORTANCE_DEFAULT))
-        val arabic=context.getSharedPreferences("user_settings",Context.MODE_PRIVATE).getString("language","ar")=="ar"
+        if(Build.VERSION.SDK_INT>=26)manager.createNotificationChannel(NotificationChannel(channel,if(arabic)"جلسات التركيز" else "Focus sessions",NotificationManager.IMPORTANCE_DEFAULT))
         val notification=NotificationCompat.Builder(context,channel)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(if(arabic)"أحسنت! انتهت جلسة التركيز" else "Well done! Focus session completed")
@@ -85,6 +88,6 @@ object FocusTimerStore {
 
 class FocusTimerReceiver:BroadcastReceiver() {
     override fun onReceive(context:Context,intent:Intent) {
-        FocusTimerStore.notifyFinished(context,intent.getIntExtra("duration",25))
+        FocusTimerStore.notifyFinished(context,intent.getIntExtra("duration",25),intent.getBooleanExtra("arabic",true))
     }
 }

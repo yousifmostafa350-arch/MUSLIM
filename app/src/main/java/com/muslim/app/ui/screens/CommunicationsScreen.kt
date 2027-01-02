@@ -2,6 +2,7 @@ package com.muslim.app.ui.screens
 
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +43,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -49,6 +52,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.muslim.app.data.CommunicationAnalyzer
 import com.muslim.app.data.CommunicationEntity
 import com.muslim.app.ui.MuslimViewModel
@@ -57,10 +61,15 @@ import com.muslim.app.ui.components.ConfirmDialog
 import com.muslim.app.ui.components.EmptyState
 import com.muslim.app.ui.components.FormDialog
 import com.muslim.app.ui.components.FormTextField
+import com.muslim.app.ui.theme.GradientButton
+import com.muslim.app.ui.components.GradientHero
 import com.muslim.app.ui.components.Pill
 import com.muslim.app.ui.components.ScreenHeader
 import com.muslim.app.ui.components.SurfaceCard
 import com.muslim.app.ui.components.formatDateTime
+import com.muslim.app.ui.theme.GlowIconBadge
+import com.muslim.app.ui.theme.LocalMuslimPalette
+import com.muslim.app.ui.theme.glassSurface
 
 private fun priorityColor(priority: String): Color = when (priority) {
     CommunicationAnalyzer.PRIORITY_HIGH -> Color(0xFFFF8F9B)
@@ -82,6 +91,7 @@ private fun sourceLabel(source: String, arabic: Boolean): String = when (source)
 
 @Composable
 fun CommunicationsScreen(viewModel: MuslimViewModel, arabic: Boolean, onBack: () -> Unit) {
+    val p = LocalMuslimPalette.current
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val communications by viewModel.communications.collectAsState()
@@ -101,8 +111,14 @@ fun CommunicationsScreen(viewModel: MuslimViewModel, arabic: Boolean, onBack: ()
             subtitle = if (arabic) "شارك رسائل من أي تطبيق، وهنلخصها ونحدد أولويتها ونقترح رد" else "Share messages from any app to get a summary, priority and draft reply",
             onBack = onBack,
             actions = {
-                IconButton(onClick = { showAddDialog = true }) {
-                    Icon(Icons.Default.Add, contentDescription = if (arabic) "إضافة رسالة" else "Add message")
+                GradientButton(
+                    onClick = { showAddDialog = true },
+                    shape = MaterialTheme.shapes.medium,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = if (arabic) "إضافة رسالة" else "Add message", modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (arabic) "إضافة" else "Add", style = MaterialTheme.typography.labelLarge, maxLines = 1)
                 }
             }
         )
@@ -112,10 +128,53 @@ fun CommunicationsScreen(viewModel: MuslimViewModel, arabic: Boolean, onBack: ()
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item {
+                GradientHero {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            GlowIconBadge(
+                                icon = Icons.Outlined.ChatBubbleOutline,
+                                tint = Color(0xFF8FD3FF),
+                                size = 44.dp,
+                                iconSize = 22.dp,
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (arabic) "رسائل واردة" else "SHARED MESSAGES",
+                                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = if (arabic) 0.sp else 1.8.sp),
+                                    color = Color.White.copy(alpha = 0.68f)
+                                )
+                                Text(
+                                    if (arabic) "ملخص وأولوية ورد جاهز" else "Summary, priority & ready replies",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Pill(if (arabic) "${communications.size} رسالة" else "${communications.size} messages", Color(0xFF8FE9DD))
+                            Pill(if (arabic) "${communications.count { !it.isRead }} غير مقروء" else "${communications.count { !it.isRead }} unread", Color(0xFFFFD37A))
+                            val urgent = communications.count { it.priority == CommunicationAnalyzer.PRIORITY_HIGH }
+                            if (urgent > 0) {
+                                Pill(if (arabic) "$urgent عاجل" else "$urgent urgent", Color(0xFFFF9AA6))
+                            }
+                        }
+                    }
+                }
+            }
+            item {
                 SurfaceCard(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f), borderColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
-                        Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
+                        GlowIconBadge(
+                            icon = Icons.Outlined.Info,
+                            tint = p.blue,
+                            size = 34.dp,
+                            iconSize = 17.dp,
+                            shape = RoundedCornerShape(11.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
                         Text(
                             if (arabic) "التحليل محلي بالكامل (بدون إنترنت): ملخص سريع، أولوية حسب كلمات مفتاحية، ورد مقترح قابل للنسخ. تقدر تضيف رسالة يدويًا أو تشارك نص من أي تطبيق إلى MUSLIM."
                             else "Analysis is fully offline: a quick summary, keyword-based priority and a copyable draft reply. Add a message manually or share text from any app to MUSLIM.",
@@ -207,14 +266,19 @@ private fun CommunicationCard(
     SurfaceCard(onClick = { if (!expanded) expanded = true }) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                        Text(
-                            message.sender.trim().take(1).uppercase().ifBlank { "?" },
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
+                Box(
+                    Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(LocalMuslimPalette.current.violet, LocalMuslimPalette.current.blue))),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        message.sender.trim().take(1).uppercase().ifBlank { "?" },
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
@@ -244,13 +308,13 @@ private fun CommunicationCard(
                 }
             }
 
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassSurface(shape = MaterialTheme.shapes.medium, elevation = 0.dp)
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(if (arabic) "الملخص" else "Summary", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(if (arabic) "الملخص" else "Summary", style = MaterialTheme.typography.labelSmall, color = LocalMuslimPalette.current.violet)
                     Text(message.summary, style = MaterialTheme.typography.bodyMedium)
                     Text(
                         message.body,
@@ -268,13 +332,13 @@ private fun CommunicationCard(
                 }
             }
 
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassSurface(shape = MaterialTheme.shapes.medium, elevation = 0.dp)
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(if (arabic) "رد مقترح" else "Draft reply", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(if (arabic) "رد مقترح" else "Draft reply", style = MaterialTheme.typography.labelSmall, color = LocalMuslimPalette.current.violet)
                     Text(message.draftReply, style = MaterialTheme.typography.bodyMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = onCopy, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
@@ -295,10 +359,14 @@ private fun CommunicationCard(
                 if (message.linkedTaskId != null) {
                     Pill((if (arabic) "مرتبطة بمهمة #" else "Linked to task #") + message.linkedTaskId, MaterialTheme.colorScheme.tertiary)
                 } else {
-                    Button(onClick = onConvert, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
+                    GradientButton(
+                        onClick = onConvert,
+                        shape = MaterialTheme.shapes.medium,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
                         Icon(Icons.Outlined.AddTask, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(if (arabic) "تحويل لمهمة" else "Convert to task")
+                        Text(if (arabic) "تحويل لمهمة" else "Convert to task", style = MaterialTheme.typography.labelLarge)
                     }
                 }
                 Spacer(Modifier.weight(1f))

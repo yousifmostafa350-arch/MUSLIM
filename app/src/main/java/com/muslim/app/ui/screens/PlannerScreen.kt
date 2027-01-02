@@ -1,5 +1,8 @@
 package com.muslim.app.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,11 +55,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.muslim.app.ai.LocalAssistant
 import com.muslim.app.data.EventDraft
 import com.muslim.app.data.HabitCheckInEntity
@@ -81,6 +88,7 @@ import com.muslim.app.ui.components.DropdownSelector
 import com.muslim.app.ui.components.EmptyState
 import com.muslim.app.ui.components.FormDialog
 import com.muslim.app.ui.components.FormTextField
+import com.muslim.app.ui.components.GradientHero
 import com.muslim.app.ui.components.Pill
 import com.muslim.app.ui.components.ProgressBar
 import com.muslim.app.ui.components.ScreenHeader
@@ -91,6 +99,8 @@ import com.muslim.app.ui.components.formatDate
 import com.muslim.app.ui.components.formatDateTime
 import com.muslim.app.ui.components.formatDateTimeInput
 import com.muslim.app.ui.components.formatTime
+import com.muslim.app.ui.theme.GlowIconBadge
+import com.muslim.app.ui.theme.LocalMuslimPalette
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -174,6 +184,9 @@ fun PlannerScreen(viewModel: MuslimViewModel, arabic: Boolean) {
     var showHabitDialog by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<DeleteRequest?>(null) }
 
+    val p = LocalMuslimPalette.current
+    val openTaskCount = tasks.count { !it.isCompleted }
+    val doneHabitsToday = habits.count { habit -> todayCheckIns.any { it.habitId == habit.id } }
     val tabs = listOf(
         PlannerTab.TASKS to if (arabic) "المهام" else "Tasks",
         PlannerTab.PROJECTS to if (arabic) "المشاريع" else "Projects",
@@ -188,6 +201,39 @@ fun PlannerScreen(viewModel: MuslimViewModel, arabic: Boolean) {
                 title = if (arabic) "المخطط" else "Planner",
                 subtitle = if (arabic) "مهامك ومشاريعك وملاحظاتك في مكان واحد" else "Tasks, projects, notes and routines in one place"
             )
+            GradientHero(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        GlowIconBadge(
+                            icon = Icons.Outlined.CalendarMonth,
+                            tint = Color(0xFFFFD37A),
+                            size = 44.dp,
+                            iconSize = 22.dp,
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                if (arabic) "نظرة عامة" else "PLANNER OVERVIEW",
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = if (arabic) 0.sp else 1.8.sp),
+                                color = Color.White.copy(alpha = 0.68f)
+                            )
+                            Text(
+                                if (arabic) "خطتك اليومية في لمحة" else "Your day at a glance",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PlannerHeroStat(openTaskCount.toString(), if (arabic) "مهمة مفتوحة" else "open tasks", Modifier.weight(1f))
+                        PlannerHeroStat(projects.size.toString(), if (arabic) "مشروع" else "projects", Modifier.weight(1f))
+                        PlannerHeroStat("$doneHabitsToday/${habits.size}", if (arabic) "عادة اليوم" else "habits today", Modifier.weight(1f))
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
             ChipRow(
                 items = tabs,
                 selected = tab,
@@ -262,21 +308,32 @@ fun PlannerScreen(viewModel: MuslimViewModel, arabic: Boolean) {
             }
         }
 
-        FloatingActionButton(
-            onClick = {
-                when (tab) {
-                    PlannerTab.TASKS -> { editingTask = null; showTaskDialog = true }
-                    PlannerTab.PROJECTS -> { editingProject = null; showProjectDialog = true }
-                    PlannerTab.NOTES -> { editingNote = null; showNoteDialog = true }
-                    PlannerTab.CALENDAR -> { editingEvent = null; showEventDialog = true }
-                    PlannerTab.HABITS -> showHabitDialog = true
-                }
-            },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(20.dp)
+                .size(58.dp)
+                .shadow(
+                    elevation = 16.dp,
+                    shape = CircleShape,
+                    ambientColor = p.violet.copy(alpha = 0.7f),
+                    spotColor = p.blue.copy(alpha = 0.5f)
+                )
+                .clip(CircleShape)
+                .background(Brush.linearGradient(listOf(p.violet, p.blue)))
+                .border(1.dp, Color.White.copy(alpha = 0.36f), CircleShape)
+                .clickable {
+                    when (tab) {
+                        PlannerTab.TASKS -> { editingTask = null; showTaskDialog = true }
+                        PlannerTab.PROJECTS -> { editingProject = null; showProjectDialog = true }
+                        PlannerTab.NOTES -> { editingNote = null; showNoteDialog = true }
+                        PlannerTab.CALENDAR -> { editingEvent = null; showEventDialog = true }
+                        PlannerTab.HABITS -> showHabitDialog = true
+                    }
+                },
+            contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Default.Add, contentDescription = if (arabic) "إضافة" else "Add")
+            Icon(Icons.Default.Add, contentDescription = if (arabic) "إضافة" else "Add", tint = Color.White, modifier = Modifier.size(26.dp))
         }
     }
 
@@ -327,6 +384,33 @@ fun PlannerScreen(viewModel: MuslimViewModel, arabic: Boolean) {
             dismissLabel = if (arabic) "إلغاء" else "Cancel",
             onConfirm = request.onConfirm,
             onDismiss = { confirmDelete = null }
+        )
+    }
+}
+
+@Composable
+private fun PlannerHeroStat(value: String, label: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.White.copy(alpha = 0.11f))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 10.dp, vertical = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            value,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            color = Color.White,
+            maxLines = 1
+        )
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White.copy(alpha = 0.76f),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

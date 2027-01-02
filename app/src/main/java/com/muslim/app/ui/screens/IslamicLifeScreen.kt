@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,32 +32,36 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.MenuBook
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.muslim.app.data.AdhkarLibrary
 import com.muslim.app.data.AppSettings
@@ -70,8 +75,10 @@ import com.muslim.app.data.findPrayerCity
 import com.muslim.app.data.prayerCities
 import com.muslim.app.ui.MuslimViewModel
 import com.muslim.app.ui.components.DropdownSelector
+import com.muslim.app.ui.components.EmptyState
 import com.muslim.app.ui.components.FormDialog
 import com.muslim.app.ui.components.FormTextField
+import com.muslim.app.ui.theme.GradientButton
 import com.muslim.app.ui.components.GradientHero
 import com.muslim.app.ui.components.LabeledSwitchRow
 import com.muslim.app.ui.components.Pill
@@ -80,11 +87,15 @@ import com.muslim.app.ui.components.ScreenHeader
 import com.muslim.app.ui.components.SectionTitle
 import com.muslim.app.ui.components.SurfaceCard
 import com.muslim.app.ui.components.formatDateTime
+import com.muslim.app.ui.theme.GlowIconBadge
+import com.muslim.app.ui.theme.LocalMuslimPalette
+import com.muslim.app.ui.theme.RingGauge
+import com.muslim.app.ui.theme.glassSurface
 import java.util.Calendar
-import java.util.Locale
 
 @Composable
 fun IslamicLifeScreen(viewModel: MuslimViewModel, settings: AppSettings, arabic: Boolean, onBack: () -> Unit) {
+    val p = LocalMuslimPalette.current
     val context = LocalContext.current
     val todayKey = remember { dayKey() }
     val saved by viewModel.islamicToday.collectAsState()
@@ -115,6 +126,12 @@ fun IslamicLifeScreen(viewModel: MuslimViewModel, settings: AppSettings, arabic:
     val next = PrayerTimesCalculator.nextPrayer(times, nowMinute)
     val cityOptions = prayerCities.map { it.id to (if (arabic) it.nameAr else it.nameEn) }
     val countMap = remember(dhikrCounts) { dhikrCounts.associate { it.dhikrId to it.count } }
+    val nextMinute = listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)[next.first]
+    val remainingLabel = if (arabic) {
+        if (next.second >= 60) "بعد ${next.second / 60} ساعة و${next.second % 60} دقيقة" else "بعد ${next.second} دقيقة"
+    } else {
+        if (next.second >= 60) "in ${next.second / 60}h ${next.second % 60}m" else "in ${next.second} min"
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -131,29 +148,51 @@ fun IslamicLifeScreen(viewModel: MuslimViewModel, settings: AppSettings, arabic:
 
         item {
             GradientHero {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.MenuBook, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            (if (arabic) "الصلاة القادمة: " else "Next prayer: ") +
-                                (if (arabic) prayerNames else listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"))[next.first],
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        GlowIconBadge(
+                            icon = Icons.Outlined.SelfImprovement,
+                            tint = Color(0xFFFFD37A),
+                            size = 44.dp,
+                            iconSize = 22.dp,
+                            shape = RoundedCornerShape(14.dp)
                         )
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                if (arabic) "الصلاة القادمة" else "NEXT PRAYER",
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = if (arabic) 0.sp else 1.8.sp),
+                                color = Color.White.copy(alpha = 0.68f)
+                            )
+                            Text(
+                                (if (arabic) prayerNames else listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"))[next.first] +
+                                    " · " + (if (arabic) city.nameAr else city.nameEn),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                PrayerTimesCalculator.format(nextMinute),
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White
+                            )
+                            Text(
+                                remainingLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFFFD37A)
+                            )
+                        }
                     }
-                    Text(
-                        PrayerTimesCalculator.format(
-                            listOf(times.fajr, times.dhuhr, times.asr, times.maghrib, times.isha)[next.first]
-                        ) + " · " + (if (arabic) "${if (next.second >= 60) "${next.second / 60} ساعة و" else ""}${next.second % 60} دقيقة" else "in ${next.second} min"),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
                     Text(
                         if (arabic) "المواعيد تقديرية حسب الحساب الفلكي؛ راجع تقويم مسجدك للاحتياط."
                         else "Times are calculated estimates; check your local mosque calendar to be sure.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        color = Color.White.copy(alpha = 0.76f)
                     )
                 }
             }
@@ -161,50 +200,85 @@ fun IslamicLifeScreen(viewModel: MuslimViewModel, settings: AppSettings, arabic:
 
         item {
             SurfaceCard {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        GlowIconBadge(
+                            icon = Icons.Outlined.MenuBook,
+                            tint = p.cyan,
+                            size = 38.dp,
+                            iconSize = 19.dp,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(if (arabic) "مواقيت الصلاة" else "Prayer times", style = MaterialTheme.typography.titleMedium)
                             Text(
                                 (if (arabic) city.nameAr else city.nameEn) + " · " + (if (arabic) method.nameAr else method.nameEn),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Pill(if (arabic) "تقديري" else "Calculated", MaterialTheme.colorScheme.tertiary)
                     }
+                    Spacer(Modifier.height(4.dp))
                     val ordered = times.ordered()
                     val prayerIndexForRow = listOf(0, null, 1, 2, 3, 4)
                     ordered.forEachIndexed { index, minute ->
                         val isNext = prayerIndexForRow[index] == next.first
+                        val rowShape = RoundedCornerShape(13.dp)
                         Row(
-                            modifier = Modifier.fillMaxWidth()
-                                .background(
-                                    if (isNext) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f) else Color.Transparent,
-                                    RoundedCornerShape(10.dp)
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(rowShape)
+                                .then(
+                                    if (isNext) {
+                                        Modifier
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    listOf(p.violet.copy(alpha = 0.30f), p.blue.copy(alpha = 0.14f))
+                                                )
+                                            )
+                                            .border(1.dp, p.violet.copy(alpha = 0.38f), rowShape)
+                                    } else Modifier
                                 )
-                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Box(
+                                Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        when {
+                                            isNext -> p.gold
+                                            prayerIndexForRow[index] == null -> p.gold.copy(alpha = 0.55f)
+                                            else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)
+                                        }
+                                    )
+                            )
+                            Spacer(Modifier.width(10.dp))
                             Text(
                                 allTimesLabels[index],
                                 modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (isNext) FontWeight.Bold else FontWeight.Normal,
-                                color = if (isNext) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             if (isNext) {
-                                Text(if (arabic) "القادمة" else "Next", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                Pill(if (arabic) "القادمة" else "Next", p.violet)
                                 Spacer(Modifier.width(8.dp))
                             }
                             Text(
                                 PrayerTimesCalculator.format(minute),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = if (isNext) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                                fontWeight = if (isNext) FontWeight.Bold else FontWeight.SemiBold,
+                                color = if (isNext) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.86f)
                             )
                         }
                     }
-                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                    HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                     DropdownSelector(
                         label = if (arabic) "المدينة" else "City",
                         selected = settings.prayerCity,
@@ -245,10 +319,16 @@ fun IslamicLifeScreen(viewModel: MuslimViewModel, settings: AppSettings, arabic:
                             }) { Text(if (arabic) "مسح الكل" else "Clear") }
                         }
                     }
-                    ProgressBar(prayers.count { it } / 5f)
+                    ProgressBar(prayers.count { it } / 5f, color = MaterialTheme.colorScheme.tertiary)
+                    Spacer(Modifier.height(2.dp))
                     prayerNames.forEachIndexed { index, name ->
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (prayers[index]) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.08f) else Color.Transparent
+                                ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Checkbox(
@@ -261,11 +341,17 @@ fun IslamicLifeScreen(viewModel: MuslimViewModel, settings: AppSettings, arabic:
                                             maghrib = nextPrayers[3], isha = nextPrayers[4]
                                         )
                                     )
-                                }
+                                },
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = MaterialTheme.colorScheme.tertiary,
+                                    checkmarkColor = MaterialTheme.colorScheme.onTertiary,
+                                    uncheckedColor = MaterialTheme.colorScheme.outline
+                                )
                             )
                             Text(name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                             if (prayers[index]) {
                                 Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
                             }
                         }
                     }
@@ -278,39 +364,74 @@ fun IslamicLifeScreen(viewModel: MuslimViewModel, settings: AppSettings, arabic:
         }
         item {
             SurfaceCard {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Column(Modifier.weight(1f)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val quranProgress = log.quranPages.toFloat() / settings.quranDailyTarget.coerceAtLeast(1)
+                        RingGauge(
+                            progress = quranProgress,
+                            modifier = Modifier.size(82.dp),
+                            strokeWidth = 8.dp,
+                            colors = listOf(p.cyan, p.blue, p.violet),
+                            startAngle = -90f,
+                            sweepAngle = 360f
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    "${log.quranPages}",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    if (arabic) "صفحة" else "pages",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                if (arabic) "${log.quranPages} صفحة" else "${log.quranPages} pages",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.tertiary
+                                if (arabic) "ورد اليوم" else "Today's portion",
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 if (arabic) "الهدف اليومي: ${settings.quranDailyTarget} صفحة" else "Daily target: ${settings.quranDailyTarget} pages",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        }
-                        if (log.quranPages >= settings.quranDailyTarget) {
-                            Pill(if (arabic) "تم الهدف ✓" else "Target met ✓", MaterialTheme.colorScheme.tertiary)
+                            if (log.quranPages >= settings.quranDailyTarget) {
+                                Pill(if (arabic) "تم الهدف ✓" else "Target met ✓", MaterialTheme.colorScheme.tertiary)
+                            } else {
+                                val left = (settings.quranDailyTarget - log.quranPages).coerceAtLeast(0)
+                                Text(
+                                    if (arabic) "باقي $left صفحة" else "$left pages to go",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.tertiary
+                                )
+                            }
                         }
                     }
-                    ProgressBar(log.quranPages.toFloat() / settings.quranDailyTarget.coerceAtLeast(1), color = MaterialTheme.colorScheme.tertiary)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(onClick = {
-                            saveLog(log.copy(quranPages = (log.quranPages - 1).coerceAtLeast(0)))
-                        }, enabled = log.quranPages > 0, modifier = Modifier.weight(1f)) {
+                        OutlinedButton(
+                            onClick = { saveLog(log.copy(quranPages = (log.quranPages - 1).coerceAtLeast(0))) },
+                            enabled = log.quranPages > 0,
+                            modifier = Modifier.weight(1f),
+                            shape = MaterialTheme.shapes.medium
+                        ) {
                             Icon(Icons.Default.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(if (arabic) "صفحة" else "Page")
                         }
-                        Button(onClick = {
-                            saveLog(log.copy(quranPages = (log.quranPages + 1).coerceAtMost(9999)))
-                        }, modifier = Modifier.weight(1f)) {
+                        GradientButton(
+                            onClick = { saveLog(log.copy(quranPages = (log.quranPages + 1).coerceAtMost(9999))) },
+                            modifier = Modifier.weight(1f),
+                            shape = MaterialTheme.shapes.medium,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text(if (arabic) "صفحة +1" else "Page +1")
+                            Text(if (arabic) "صفحة +1" else "Page +1", fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -336,7 +457,7 @@ fun IslamicLifeScreen(viewModel: MuslimViewModel, settings: AppSettings, arabic:
                     if (showMorning) {
                         AdhkarList(AdhkarLibrary.morning, arabic)
                     }
-                    HorizontalDivider()
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
                     AdhkarCounterRow(
                         title = if (arabic) "أذكار المساء" else "Evening adhkar",
                         count = log.eveningAdhkar,
@@ -359,8 +480,9 @@ fun IslamicLifeScreen(viewModel: MuslimViewModel, settings: AppSettings, arabic:
         }
         items(AdhkarLibrary.adhkar, key = { it.id }) { dhikr ->
             val count = countMap[dhikr.id] ?: 0
+            val done = count >= dhikr.target
             SurfaceCard {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
@@ -375,24 +497,42 @@ fun IslamicLifeScreen(viewModel: MuslimViewModel, settings: AppSettings, arabic:
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        Surface(shape = CircleShape, color = if (count >= dhikr.target) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant) {
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    if (done) Brush.horizontalGradient(listOf(p.violet, p.blue))
+                                    else Brush.horizontalGradient(
+                                        listOf(
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f),
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f)
+                                        )
+                                    )
+                                )
+                                .padding(horizontal = 12.dp, vertical = 7.dp)
+                        ) {
                             Text(
                                 "$count/${dhikr.target}",
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (count >= dhikr.target) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (done) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
                     ProgressBar(count.toFloat() / dhikr.target.coerceAtLeast(1))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Button(
+                        GradientButton(
                             onClick = { viewModel.incrementDhikr(dhikr.id, 1) },
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shape = MaterialTheme.shapes.medium,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                         ) {
-                            Text(if (arabic) "سبّح +1" else "Count +1")
+                            Text(if (arabic) "سبّح +1" else "Count +1", fontWeight = FontWeight.SemiBold)
                         }
-                        OutlinedButton(onClick = { viewModel.resetDhikr(dhikr.id) }) {
+                        OutlinedButton(
+                            onClick = { viewModel.resetDhikr(dhikr.id) },
+                            shape = MaterialTheme.shapes.medium
+                        ) {
                             Text(if (arabic) "تصفير" else "Reset")
                         }
                     }
@@ -415,16 +555,12 @@ fun IslamicLifeScreen(viewModel: MuslimViewModel, settings: AppSettings, arabic:
         if (bookmarks.isEmpty()) {
             item {
                 SurfaceCard {
-                    Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(if (arabic) "احفظ مكانك في القرآن" else "Save your place in the Quran", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            if (arabic) "أضف سورة ورقم آية وملاحظة صغيرة للرجوع إليها بسرعة."
-                            else "Add a surah, ayah number and a short note to return to quickly.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    EmptyState(
+                        Icons.Outlined.MenuBook,
+                        if (arabic) "احفظ مكانك في القرآن" else "Save your place in the Quran",
+                        if (arabic) "أضف سورة ورقم آية وملاحظة صغيرة للرجوع إليها بسرعة."
+                        else "Add a surah, ayah number and a short note to return to quickly."
+                    )
                 }
             }
         }
@@ -456,8 +592,17 @@ private fun AdhkarCounterRow(
     expanded: Boolean,
     onToggleExpand: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val p = LocalMuslimPalette.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            GlowIconBadge(
+                icon = Icons.Outlined.SelfImprovement,
+                tint = p.blue,
+                size = 36.dp,
+                iconSize = 18.dp,
+                shape = RoundedCornerShape(12.dp)
+            )
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)
                 Text(
@@ -467,21 +612,34 @@ private fun AdhkarCounterRow(
                 )
             }
             if (count >= target) {
-                Pill(if (arabic) "تم ✓" else "Done ✓", MaterialTheme.colorScheme.tertiary)
-                Spacer(Modifier.width(6.dp))
+                Pill(if (arabic) "تم ✓" else "Done ✓", p.cyan)
+                Spacer(Modifier.width(4.dp))
             }
             TextButton(onClick = onToggleExpand) {
-                Text(if (arabic) (if (expanded) "إخفاء" else "الأذكار") else (if (expanded) "Hide" else "Adhkar"))
+                Text(
+                    if (arabic) (if (expanded) "إخفاء" else "الأذكار") else (if (expanded) "Hide" else "Adhkar"),
+                    maxLines = 1
+                )
                 Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore, contentDescription = null)
             }
         }
-        ProgressBar(count.toFloat() / target.coerceAtLeast(1), color = MaterialTheme.colorScheme.secondary)
+        ProgressBar(count.toFloat() / target.coerceAtLeast(1), color = p.blue)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onDecrement, enabled = count > 0, modifier = Modifier.weight(1f)) {
+            OutlinedButton(
+                onClick = onDecrement,
+                enabled = count > 0,
+                modifier = Modifier.weight(1f),
+                shape = MaterialTheme.shapes.medium
+            ) {
                 Icon(Icons.Default.Remove, contentDescription = null, modifier = Modifier.size(18.dp))
             }
-            Button(onClick = onIncrement, modifier = Modifier.weight(1f)) {
-                Text(if (arabic) "+1" else "+1")
+            GradientButton(
+                onClick = onIncrement,
+                modifier = Modifier.weight(1f),
+                shape = MaterialTheme.shapes.medium,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp)
+            ) {
+                Text("+1", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -489,15 +647,16 @@ private fun AdhkarCounterRow(
 
 @Composable
 private fun AdhkarList(items: List<String>, arabic: Boolean) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth()
+    val p = LocalMuslimPalette.current
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glassSurface(shape = MaterialTheme.shapes.medium, elevation = 0.dp)
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items.forEach { text ->
                 Row(verticalAlignment = Alignment.Top) {
-                    Text("•", color = MaterialTheme.colorScheme.secondary, modifier = Modifier.width(14.dp))
+                    Text("•", color = p.blue, modifier = Modifier.width(14.dp))
                     Text(
                         text,
                         style = MaterialTheme.typography.bodySmall,
@@ -517,16 +676,16 @@ private fun AdhkarList(items: List<String>, arabic: Boolean) {
 
 @Composable
 private fun BookmarkCard(bookmark: QuranBookmarkEntity, arabic: Boolean, onDelete: () -> Unit) {
+    val p = LocalMuslimPalette.current
     SurfaceCard {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
-                Icon(
-                    Icons.Outlined.MenuBook,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                    modifier = Modifier.padding(10.dp).size(20.dp)
-                )
-            }
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            GlowIconBadge(
+                icon = Icons.Outlined.MenuBook,
+                tint = p.cyan,
+                size = 40.dp,
+                iconSize = 20.dp,
+                shape = RoundedCornerShape(13.dp)
+            )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(

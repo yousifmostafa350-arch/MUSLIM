@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.muslim.app.data.AppSettings
 import com.muslim.app.data.NotificationEntity
 import com.muslim.app.notifications.NotificationCenter
@@ -58,13 +59,18 @@ import com.muslim.app.notifications.NotificationPolicy
 import com.muslim.app.ui.MuslimViewModel
 import com.muslim.app.ui.components.ChipRow
 import com.muslim.app.ui.components.EmptyState
+import com.muslim.app.ui.theme.GradientButton
+import com.muslim.app.ui.components.GradientHero
 import com.muslim.app.ui.components.Pill
 import com.muslim.app.ui.components.ScreenHeader
 import com.muslim.app.ui.components.SurfaceCard
 import com.muslim.app.ui.components.formatDateTime
+import com.muslim.app.ui.theme.GlowIconBadge
+import com.muslim.app.ui.theme.LocalMuslimPalette
 
 @Composable
 fun InboxScreen(viewModel: MuslimViewModel, settings: AppSettings, arabic: Boolean, onBack: () -> Unit) {
+    val p = LocalMuslimPalette.current
     val context = LocalContext.current
     val notifications by viewModel.notifications.collectAsState()
     var hasPermission by remember { mutableStateOf(NotificationCenter.hasPermission(context)) }
@@ -93,6 +99,39 @@ fun InboxScreen(viewModel: MuslimViewModel, settings: AppSettings, arabic: Boole
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            item {
+                GradientHero {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            GlowIconBadge(
+                                icon = Icons.Outlined.Notifications,
+                                tint = Color(0xFFFFD37A),
+                                size = 44.dp,
+                                iconSize = 22.dp,
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (arabic) "مركز الإشعارات" else "NOTIFICATION CENTER",
+                                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = if (arabic) 0.sp else 1.8.sp),
+                                    color = Color.White.copy(alpha = 0.68f)
+                                )
+                                Text(
+                                    if (arabic) "كل التنبيهات في مكان واحد" else "Everything in one place",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Pill(if (arabic) "$unread غير مقروء" else "$unread unread", Color(0xFFFFD37A))
+                            Pill(if (arabic) "${notifications.size} إجمالي" else "${notifications.size} total", Color(0xFF8FE9DD))
+                        }
+                    }
+                }
+            }
             if (!hasPermission && Build.VERSION.SDK_INT >= 33) {
                 item {
                     SurfaceCard(
@@ -111,8 +150,12 @@ fun InboxScreen(viewModel: MuslimViewModel, settings: AppSettings, arabic: Boole
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Button(onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) {
-                                Text(if (arabic) "السماح بالإشعارات" else "Allow notifications")
+                            GradientButton(
+                                onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                                shape = MaterialTheme.shapes.medium,
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+                            ) {
+                                Text(if (arabic) "السماح بالإشعارات" else "Allow notifications", fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -193,9 +236,13 @@ private fun NotificationCard(notification: NotificationEntity, arabic: Boolean, 
     val accent = notificationColor(notification.type)
     SurfaceCard(onClick = onClick, containerColor = if (notification.isRead) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)) {
         Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.Top) {
-            Surface(shape = RoundedCornerShape(12.dp), color = accent.copy(alpha = 0.16f)) {
-                Icon(notificationIcon(notification.type), contentDescription = null, tint = accent, modifier = Modifier.padding(9.dp).size(18.dp))
-            }
+            GlowIconBadge(
+                icon = notificationIcon(notification.type),
+                tint = accent,
+                size = 40.dp,
+                iconSize = 19.dp,
+                shape = RoundedCornerShape(13.dp)
+            )
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

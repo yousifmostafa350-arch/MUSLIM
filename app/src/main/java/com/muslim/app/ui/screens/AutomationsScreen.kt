@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.muslim.app.data.AutomationCatalog
 import com.muslim.app.data.AutomationLogEntity
 import com.muslim.app.data.AutomationRuleEntity
@@ -49,12 +51,16 @@ import com.muslim.app.ui.components.EmptyState
 import com.muslim.app.ui.components.FormDialog
 import com.muslim.app.ui.components.FormTextField
 import com.muslim.app.ui.components.GradientHero
+import com.muslim.app.ui.components.HeroActionChip
 import com.muslim.app.ui.components.Pill
 import com.muslim.app.ui.components.ScreenHeader
 import com.muslim.app.ui.components.SectionTitle
 import com.muslim.app.ui.components.SurfaceCard
 import com.muslim.app.ui.components.TimeField
 import com.muslim.app.ui.components.formatDateTime
+import com.muslim.app.ui.theme.GlowIconBadge
+import com.muslim.app.ui.theme.LocalMuslimPalette
+import com.muslim.app.ui.theme.glassSurface
 
 @Composable
 fun AutomationsScreen(viewModel: MuslimViewModel, arabic: Boolean, onBack: () -> Unit) {
@@ -76,23 +82,41 @@ fun AutomationsScreen(viewModel: MuslimViewModel, arabic: Boolean, onBack: () ->
         ) {
             item {
                 GradientHero {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Bolt, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                            Spacer(Modifier.width(8.dp))
-                            Text(if (arabic) "خلّي التطبيق يشتغل معاك" else "Let the app work for you", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                            GlowIconBadge(
+                                icon = Icons.Outlined.Bolt,
+                                tint = Color(0xFFFFD37A),
+                                size = 44.dp,
+                                iconSize = 22.dp,
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (arabic) "أتمتة ذكية" else "SMART AUTOMATION",
+                                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = if (arabic) 0.sp else 1.8.sp),
+                                    color = Color.White.copy(alpha = 0.68f)
+                                )
+                                Text(
+                                    if (arabic) "خلّي التطبيق يشتغل معاك" else "Let the app work for you",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
                         }
                         Text(
                             if (arabic) "مثال: كل يوم 8 الصبح ابعت تنبيه «راجع مهام النهارده». ولما تخلص مهمة، اعمل ملاحظة بإنجازك. ولو مهمة اتأخرت، أنشئ مهمة متابعة."
                             else "Example: every day at 8 AM send \"Review today's tasks\". When you complete a task, log a note. When a task is overdue, create a follow-up.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f)
+                            color = Color.White.copy(alpha = 0.84f)
                         )
-                        Button(onClick = { showAddDialog = true }) {
-                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (arabic) "قاعدة جديدة" else "New rule")
-                        }
+                        HeroActionChip(
+                            icon = Icons.Default.Add,
+                            label = if (arabic) "قاعدة جديدة" else "New rule",
+                            onClick = { showAddDialog = true }
+                        )
                     }
                 }
             }
@@ -122,16 +146,12 @@ fun AutomationsScreen(viewModel: MuslimViewModel, arabic: Boolean, onBack: () ->
             if (logs.isEmpty()) {
                 item {
                     SurfaceCard {
-                        Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Outlined.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(if (arabic) "لسه مفيش تنفيذ" else "No runs yet", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                if (arabic) "أول ما قاعدة تشتغل، النتيجة هتظهر هنا بالتفصيل."
-                                else "Once a rule runs, its result will appear here in detail.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        EmptyState(
+                            Icons.Outlined.History,
+                            if (arabic) "لسه مفيش تنفيذ" else "No runs yet",
+                            if (arabic) "أول ما قاعدة تشتغل، النتيجة هتظهر هنا بالتفصيل."
+                            else "Once a rule runs, its result will appear here in detail."
+                        )
                     }
                 }
             }
@@ -169,13 +189,18 @@ private fun RuleCard(rule: AutomationRuleEntity, arabic: Boolean, onToggle: () -
     val action = AutomationCatalog.action(rule.actionType)
     val triggerText = (if (arabic) trigger?.ar else trigger?.en) ?: rule.triggerType
     val actionText = (if (arabic) action?.ar else action?.en) ?: rule.actionType
-    val accent = Color(0xFFF5B86B)
+    val p = LocalMuslimPalette.current
+    val accent = p.gold
     SurfaceCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = MaterialTheme.shapes.medium, color = accent.copy(alpha = 0.16f)) {
-                    Icon(Icons.Outlined.Bolt, contentDescription = null, tint = accent, modifier = Modifier.padding(9.dp).size(20.dp))
-                }
+                GlowIconBadge(
+                    icon = Icons.Outlined.Bolt,
+                    tint = accent,
+                    size = 40.dp,
+                    iconSize = 20.dp,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(13.dp)
+                )
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(rule.name, style = MaterialTheme.typography.titleMedium)
@@ -187,12 +212,27 @@ private fun RuleCard(rule: AutomationRuleEntity, arabic: Boolean, onToggle: () -
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Switch(checked = rule.enabled, onCheckedChange = { onToggle() })
+                Switch(
+                    checked = rule.enabled,
+                    onCheckedChange = { onToggle() },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = Color.White,
+                        checkedTrackColor = p.violet,
+                        checkedBorderColor = p.violet,
+                        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        uncheckedBorderColor = MaterialTheme.colorScheme.outline
+                    )
+                )
                 IconButton(onClick = onDelete) {
                     Icon(Icons.Default.Delete, contentDescription = if (arabic) "حذف" else "Delete", tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                 }
             }
-            Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), shape = MaterialTheme.shapes.medium) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassSurface(shape = MaterialTheme.shapes.medium, elevation = 0.dp)
+            ) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.Top) {
                         Pill(if (arabic) "المشغّل" else "Trigger", MaterialTheme.colorScheme.primary)
@@ -222,11 +262,12 @@ private fun RuleCard(rule: AutomationRuleEntity, arabic: Boolean, onToggle: () -
 private fun LogCard(log: AutomationLogEntity, arabic: Boolean) {
     SurfaceCard {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.Top) {
-            Icon(
-                if (log.success) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
-                contentDescription = null,
+            GlowIconBadge(
+                icon = if (log.success) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
                 tint = if (log.success) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(20.dp)
+                size = 36.dp,
+                iconSize = 18.dp,
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
             )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

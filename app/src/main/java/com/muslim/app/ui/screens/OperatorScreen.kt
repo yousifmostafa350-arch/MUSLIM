@@ -1,5 +1,6 @@
 package com.muslim.app.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -59,6 +62,10 @@ import com.muslim.app.ui.components.ScreenHeader
 import com.muslim.app.ui.components.SectionTitle
 import com.muslim.app.ui.components.SurfaceCard
 import com.muslim.app.ui.components.formatDateTime
+import com.muslim.app.ui.components.premiumTextFieldColors
+import com.muslim.app.ui.theme.GlowIconBadge
+import com.muslim.app.ui.theme.LocalMuslimPalette
+import com.muslim.app.ui.theme.glassSurface
 import java.util.Locale
 
 private data class OperatorRequest(
@@ -151,15 +158,26 @@ fun OperatorScreen(viewModel: MuslimViewModel, arabic: Boolean, onBack: () -> Un
             item {
                 GradientHero {
                     Row(verticalAlignment = Alignment.Top) {
-                        Icon(Icons.Outlined.PhoneAndroid, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Spacer(Modifier.width(10.dp))
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(if (arabic) "تحكم آمن بدون صلاحيات خطرة" else "Safe control, no dangerous permissions", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        GlowIconBadge(
+                            icon = Icons.Outlined.PhoneAndroid,
+                            tint = Color(0xFF8FE9DD),
+                            size = 44.dp,
+                            iconSize = 22.dp,
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(
+                                if (arabic) "تحكم آمن بدون صلاحيات خطرة" else "SAFE CONTROL, NO DANGEROUS PERMISSIONS",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                color = Color.White
+                            )
                             Text(
                                 if (arabic) "التطبيق بيستخدم واجهات أندرويد الرسمية فقط: يفتح تطبيق أو لوحة اتصال أو مشاركة، ومش بيقرأ شاشات التطبيقات التانية ومش بيضغط بدالك."
                                 else "The app only uses documented Android intents to open apps, dialers or share sheets. It never reads other apps' screens or taps for you.",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.88f)
+                                color = Color.White.copy(alpha = 0.84f)
                             )
                         }
                     }
@@ -172,9 +190,13 @@ fun OperatorScreen(viewModel: MuslimViewModel, arabic: Boolean, onBack: () -> Un
                 SurfaceCard(onClick = { request = quickRequest(type) }) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         val accent = actionColor(type)
-                        Surface(shape = RoundedCornerShape(14.dp), color = accent.copy(alpha = 0.16f)) {
-                            Icon(actionIcon(type), contentDescription = null, tint = accent, modifier = Modifier.padding(10.dp).size(20.dp))
-                        }
+                        GlowIconBadge(
+                            icon = actionIcon(type),
+                            tint = accent,
+                            size = 42.dp,
+                            iconSize = 20.dp,
+                            shape = RoundedCornerShape(14.dp)
+                        )
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(title, style = MaterialTheme.typography.titleSmall)
@@ -201,9 +223,10 @@ fun OperatorScreen(viewModel: MuslimViewModel, arabic: Boolean, onBack: () -> Un
                     value = appQuery, onValueChange = { appQuery = it },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = { Text(if (arabic) "ابحث عن تطبيق" else "Search apps") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                     singleLine = true,
-                    shape = MaterialTheme.shapes.medium
+                    shape = MaterialTheme.shapes.medium,
+                    colors = premiumTextFieldColors()
                 )
             }
             if (filteredApps.isEmpty()) {
@@ -234,16 +257,12 @@ fun OperatorScreen(viewModel: MuslimViewModel, arabic: Boolean, onBack: () -> Un
             if (logs.isEmpty()) {
                 item {
                     SurfaceCard {
-                        Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Outlined.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(if (arabic) "لسه مفيش عمليات" else "No actions yet", style = MaterialTheme.typography.titleSmall)
-                            Text(
-                                if (arabic) "كل إجراء بتشغّله من هنا بيتسجل بالنتيجة والوقت."
-                                else "Every action you launch here is recorded with its result and time.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        EmptyState(
+                            Icons.Outlined.History,
+                            if (arabic) "لسه مفيش عمليات" else "No actions yet",
+                            if (arabic) "كل إجراء بتشغّله من هنا بيتسجل بالنتيجة والوقت."
+                            else "Every action you launch here is recorded with its result and time."
+                        )
                     }
                 }
             }
@@ -270,10 +289,20 @@ fun OperatorScreen(viewModel: MuslimViewModel, arabic: Boolean, onBack: () -> Un
 private fun AppRow(app: OperatorApp, arabic: Boolean, onClick: () -> Unit) {
     SurfaceCard(onClick = onClick) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = CircleShape, color = actionColor(PhoneOperator.OPEN_APP).copy(alpha = 0.16f)) {
-                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                    Text(app.label.take(1).uppercase(), style = MaterialTheme.typography.titleSmall)
-                }
+            val p = LocalMuslimPalette.current
+            Box(
+                Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(p.violet, p.blue))),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    app.label.take(1).uppercase(),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = Color.White,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                )
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -303,9 +332,13 @@ private fun OperatorActionDialog(
         arabic = arabic,
         confirmEnabled = valid
     ) {
-        Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f), shape = MaterialTheme.shapes.medium) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassSurface(shape = MaterialTheme.shapes.medium, elevation = 0.dp)
+        ) {
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Top) {
-                Icon(Icons.Outlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Icon(Icons.Outlined.Info, contentDescription = null, tint = LocalMuslimPalette.current.violet, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(request.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -313,7 +346,11 @@ private fun OperatorActionDialog(
         if (request.targetEditable) {
             FormTextField(target, { target = it }, request.targetLabel)
         } else {
-            Surface(color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f), shape = MaterialTheme.shapes.medium) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .glassSurface(shape = MaterialTheme.shapes.medium, elevation = 0.dp)
+            ) {
                 Column(Modifier.fillMaxWidth().padding(12.dp)) {
                     Text(request.targetLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(target, style = MaterialTheme.typography.bodyMedium)
@@ -336,11 +373,12 @@ private fun OperatorActionDialog(
 private fun OperatorLogCard(log: OperatorLogEntity, arabic: Boolean) {
     SurfaceCard {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                if (log.success) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
-                contentDescription = null,
+            GlowIconBadge(
+                icon = if (log.success) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
                 tint = if (log.success) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
-                modifier = Modifier.size(20.dp)
+                size = 36.dp,
+                iconSize = 18.dp,
+                shape = RoundedCornerShape(12.dp)
             )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

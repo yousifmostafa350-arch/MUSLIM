@@ -70,6 +70,9 @@ Same device-only limitations as the 31 December entry (Compose rendering on devi
 
 - Workflow: `.github/workflows/android.yml` (Android build and tests), PR #3 (`batch-3-islamic-focus` → `phase-2-productivity`).
 - Commit `437dec1f55b268310f3f4ae91957b2b9315110bc`: workflow run [52784031012](https://github.com/yousifmostafa350-arch/MUSLIM/actions/runs/52784031012) — **success** (Build debug APK ✓, Run unit tests ✓, artifact `muslim-debug-apk` uploaded, 18,179,699 bytes).
+- Commit `855c12ce0395de7f78b7d6ff2907184a00b1dbf0`: workflow run [52784826437](https://github.com/yousifmostafa350-arch/MUSLIM/actions/runs/52784826437) — **success**.
+- Commit `1b7f385285ed6c5f55eb65578af43337d70abb1f`: workflow run [53266266317](https://github.com/yousifmostafa350-arch/MUSLIM/actions/runs/53266266317) — **failure**: `:app:compileDebugKotlin` ran out of heap (`OutOfMemoryError`, Kotlin daemon 512 MB from the local-safe `gradle.properties`). Fixed in `cce9fbd` by passing `-Dorg.gradle.jvmargs="-Xmx2048m ..."` and `-Pkotlin.daemon.jvmargs=-Xmx2048m` in the CI workflow only (local defaults unchanged for ARM64/Termux builds).
+- Commit `cce9fbd4317d1f7752edc04426be75d669d59156`: workflow run [53268233544](https://github.com/yousifmostafa350-arch/MUSLIM/actions/runs/53268233544) — **success** (Build debug APK ✓ in 4m 08s, Run unit tests ✓ in 31s, artifact `muslim-debug-apk` uploaded, 18,839,605 bytes).
 
 ## Not verified locally
 

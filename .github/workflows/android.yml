@@ -23,9 +23,11 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Build debug APK
-        run: gradle --no-daemon :app:assembleDebug
+        # gradle.properties keeps low memory limits for local ARM64 builds; the CI runner has
+        # more memory and needs a larger Kotlin compiler heap for the Compose/art sources.
+        run: gradle --no-daemon -Dorg.gradle.jvmargs="-Xmx2048m -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx2048m :app:assembleDebug
       - name: Run unit tests
-        run: gradle --no-daemon :app:testDebugUnitTest
+        run: gradle --no-daemon -Dorg.gradle.jvmargs="-Xmx2048m -Dfile.encoding=UTF-8" -Pkotlin.daemon.jvmargs=-Xmx2048m :app:testDebugUnitTest
       - uses: actions/upload-artifact@v4
         with:
           name: muslim-debug-apk

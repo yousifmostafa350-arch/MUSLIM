@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MUSLIM</string>
+    <string name="focus_guard_label">MUSLIM Deep Focus</string>
+    <string name="focus_guard_description">Blocks distracting apps while a Deep Focus session is running. MUSLIM only reads which app is in the foreground, never screen content, and never blocks calls, emergency dialer, system UI or apps you allow.</string>
+</resources>

@@ -13,6 +13,17 @@ import com.muslim.app.ai.LocalAssistant
 import com.muslim.app.ai.ProposedAction
 import com.muslim.app.ai.SecureSecretStore
 import com.muslim.app.data.*
+import com.muslim.app.focus.CityActionResult
+import com.muslim.app.focus.ExitProtection
+import com.muslim.app.focus.FocusOverview
+import com.muslim.app.focus.FocusOverviewBuilder
+import com.muslim.app.focus.FocusPrefs
+import com.muslim.app.focus.FocusRepository
+import com.muslim.app.focus.FocusSessionEngine
+import com.muslim.app.focus.FocusSettings
+import com.muslim.app.focus.PendingCelebration
+import com.muslim.app.focus.SessionConfig
+import com.muslim.app.focus.SessionSnapshot
 import com.muslim.app.notifications.AutomationScheduler
 import com.muslim.app.notifications.FocusTimerStore
 import com.muslim.app.operator.PhoneOperator
@@ -40,7 +51,8 @@ class MuslimViewModel(
     private val life: LifeRepository,
     private val inbox: InboxRepository,
     private val preferences: UserPreferences,
-    private val automationDao: AutomationDao
+    private val automationDao: AutomationDao,
+    private val focusRepository: FocusRepository
 ) : ViewModel() {
     private val appContext = context.applicationContext
     private val automation = AutomationEngine(appContext)
@@ -104,15 +116,47 @@ class MuslimViewModel(
     private val _sharedRoute = MutableStateFlow<String?>(null)
     val sharedRoute: StateFlow<String?> = _sharedRoute.asStateFlow()
 
+    // ---------- Gamified focus & Focus City ----------
+    private val initialOverview = FocusOverviewBuilder.build(null, emptyList(), emptyList(), emptyList(), emptyList())
+    val focusOverview: StateFlow<FocusOverview> = focusRepository.observeOverview()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialOverview)
+    val focusRewardEvents: StateFlow<List<com.muslim.app.data.RewardEventEntity>> =
+        focusRepository.observeRewardEvents(40)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _focusSettings = MutableStateFlow(FocusPrefs.readSettings(appContext))
+    val focusSettings: StateFlow<FocusSettings> = _focusSettings.asStateFlow()
+
+    private val _activeSession = MutableStateFlow<SessionSnapshot?>(null)
+    val activeSession: StateFlow<SessionSnapshot?> = _activeSession.asStateFlow()
+
+    private val _celebration = MutableStateFlow(FocusPrefs.readPendingCelebration(appContext))
+    val celebration: StateFlow<PendingCelebration?> = _celebration.asStateFlow()
+
+    private val _cityEvent = MutableStateFlow<CityActionResult?>(null)
+    val cityEvent: StateFlow<CityActionResult?> = _cityEvent.asStateFlow()
+
+    private val _placingItemId = MutableStateFlow<Long?>(null)
+    val placingItemId: StateFlow<Long?> = _placingItemId.asStateFlow()
+
+    private val _requestCityShop = MutableStateFlow(false)
+    val requestCityShop: StateFlow<Boolean> = _requestCityShop.asStateFlow()
+
     private var lastTaskId: Long? = null
 
     init {
         viewModelScope.launch { dashboardRepository.initialize() }
+        refreshFocusState()
+        viewModelScope.launch {
+            runCatching { FocusSessionEngine.reconcile(appContext) }
+            refreshFocusState()
+        }
     }
 
     fun consumeUiMessage() { _uiMessage.value = null }
     fun consumeOperatorMessage() { _operatorMessage.value = null }
     fun consumeSharedRoute() { _sharedRoute.value = null }
+    fun openRoute(route: String) { _sharedRoute.value = route }
 
     // ---------- Dashboard & settings ----------
     fun renameDashboard(name: String) = viewModelScope.launch { dashboardRepository.rename(name) }
@@ -285,6 +329,235 @@ class MuslimViewModel(
                 if (arabic) "تعذر تنفيذ الإجراء: ${result.exceptionOrNull()?.message.orEmpty()}" else "Could not launch action: ${result.exceptionOrNull()?.message.orEmpty()}"
             }
         }
+    }
+
+    // ---------- Gamified focus & Focus City ----------
+    private fun refreshFocusSettings() {
+        _focusSettings.value = FocusPrefs.readSettings(appContext)
+    }
+
+    private fun syncFocusStateFromDisk() {
+        _activeSession.value = FocusSessionEngine.snapshot(appContext)
+        val pending = FocusPrefs.readPendingCelebration(appContext)
+        if (pending != null) {
+            if (_celebration.value?.sessionKey != pending.sessionKey) _celebration.value = pending
+        } else if (_celebration.value != null && FocusSessionEngine.snapshot(appContext) == null) {
+            // The pending reward was dismissed elsewhere (or already consumed): mirror that in UI.
+            _celebration.value = null
+        }
+    }
+
+    /** Called by the focus UI ticker (about twice per second) and after state changes. */
+    fun refreshFocusState() {
+        syncFocusStateFromDisk()
+        val settings = FocusPrefs.readSettings(appContext)
+        if (settings != _focusSettings.value) _focusSettings.value = settings
+    }
+
+    /** Called when the app comes to the foreground: finalises any session that expired while away. */
+    fun onAppForeground() {
+        viewModelScope.launch {
+            runCatching { FocusSessionEngine.reconcile(appContext) }
+            syncFocusStateFromDisk()
+        }
+    }
+
+    fun startFocusSession() {
+        val current = _focusSettings.value
+        val taskId = null
+        val config = SessionConfig(
+            plannedMinutes = current.durationMinutes,
+            breakEnabled = current.breakEnabled,
+            breakMinutes = current.breakMinutes,
+            deepFocus = current.deepFocus,
+            exitProtected = current.exitProtectionMode == ExitProtection.PASSWORD && current.hasPassword,
+            taskId = taskId,
+            arabic = settings.value.language == "ar"
+        )
+        val started = FocusSessionEngine.start(appContext, config)
+        if (!started) {
+            _uiMessage.value = if (settings.value.language == "ar") "توجد جلسة نشطة بالفعل" else "A session is already active"
+        }
+        syncFocusStateFromDisk()
+    }
+
+    fun startFocusSession(plannedMinutes: Int, breakEnabled: Boolean, breakMinutes: Int, deepFocus: Boolean, taskId: Long? = null) {
+        val current = _focusSettings.value
+        val config = SessionConfig(
+            plannedMinutes = plannedMinutes,
+            breakEnabled = breakEnabled,
+            breakMinutes = breakMinutes,
+            deepFocus = deepFocus,
+            exitProtected = current.exitProtectionMode == ExitProtection.PASSWORD && current.hasPassword,
+            taskId = taskId,
+            arabic = settings.value.language == "ar"
+        )
+        val started = FocusSessionEngine.start(appContext, config)
+        if (!started) {
+            _uiMessage.value = if (settings.value.language == "ar") "توجد جلسة نشطة بالفعل" else "A session is already active"
+        }
+        syncFocusStateFromDisk()
+    }
+
+    fun pauseFocusSession() {
+        FocusSessionEngine.pause(appContext)
+        refreshFocusState()
+    }
+
+    fun resumeFocusSession() {
+        FocusSessionEngine.resume(appContext)
+        refreshFocusState()
+    }
+
+    fun endFocusSession() {
+        val arabic = settings.value.language == "ar"
+        viewModelScope.launch {
+            val result = runCatching { FocusSessionEngine.endSession(appContext) }.getOrNull()
+            if (result?.outcome == com.muslim.app.focus.EndOutcome.TOO_SHORT) {
+                _uiMessage.value = if (arabic) {
+                    "الجلسة أقصر من 5 دقائق، لم تُسجَّل ولم تُمنح مكافآت."
+                } else {
+                    "Session was shorter than 5 minutes — nothing was recorded and no rewards were given."
+                }
+            }
+            refreshFocusState()
+        }
+    }
+
+    fun dismissCelebration() {
+        FocusPrefs.clearPendingCelebration(appContext)
+        _celebration.value = null
+    }
+
+    fun openCityShopFromCelebration() {
+        dismissCelebration()
+        _requestCityShop.value = true
+    }
+
+    fun consumeCityShopRequest() { _requestCityShop.value = false }
+    fun consumeCityEvent() { _cityEvent.value = null }
+
+    fun cancelPlacement() { _placingItemId.value = null }
+
+    fun setFocusDuration(minutes: Int) {
+        FocusPrefs.setDuration(appContext, minutes)
+        refreshFocusSettings()
+    }
+
+    fun setFocusBreakEnabled(enabled: Boolean) {
+        FocusPrefs.setBreakEnabled(appContext, enabled)
+        refreshFocusSettings()
+    }
+
+    fun setFocusBreakMinutes(minutes: Int) {
+        FocusPrefs.setBreakMinutes(appContext, minutes)
+        refreshFocusSettings()
+    }
+
+    fun setFocusDeepFocus(enabled: Boolean) {
+        FocusPrefs.setDeepFocus(appContext, enabled)
+        refreshFocusSettings()
+    }
+
+    fun setFocusExitProtection(mode: String) {
+        val current = _focusSettings.value
+        if (mode == ExitProtection.PASSWORD && !current.hasPassword) return
+        FocusPrefs.setExitProtectionMode(appContext, mode)
+        refreshFocusSettings()
+    }
+
+    fun setFocusExitPassword(password: String): Boolean {
+        val ok = FocusPrefs.setExitPassword(appContext, password)
+        refreshFocusSettings()
+        return ok
+    }
+
+    fun clearFocusExitPassword() {
+        FocusPrefs.clearExitPassword(appContext)
+        refreshFocusSettings()
+    }
+
+    fun setFocusAllowedPackages(packages: Set<String>) {
+        FocusPrefs.setAllowedPackages(appContext, packages)
+        refreshFocusSettings()
+    }
+
+    fun setFocusReminders(enabled: Boolean) {
+        FocusPrefs.setRemindersEnabled(appContext, enabled)
+        refreshFocusSettings()
+    }
+
+    fun setFocusDailySummary(enabled: Boolean) {
+        FocusPrefs.setDailySummaryEnabled(appContext, enabled)
+        refreshFocusSettings()
+    }
+
+    fun markFocusOnboardingSeen() {
+        FocusPrefs.setOnboardingSeen(appContext)
+        refreshFocusSettings()
+    }
+
+    // ---------- Focus City actions ----------
+    private fun errorText(result: CityActionResult): String? {
+        val arabic = settings.value.language == "ar"
+        val text = if (arabic) result.errorAr else result.errorEn
+        return text ?: if (!result.ok) (if (arabic) "تعذر تنفيذ العملية" else "Could not complete that action") else null
+    }
+
+    private fun publishCityResult(result: CityActionResult) {
+        val error = errorText(result)
+        if (error != null) {
+            _uiMessage.value = error
+        } else if (result.unlockedAchievements.isNotEmpty() || result.cityLeveledUp || result.newStageUnlocked) {
+            _cityEvent.value = result
+        }
+    }
+
+    fun buyCityItem(itemId: String) {
+        viewModelScope.launch {
+            val result = focusRepository.buyItem(itemId)
+            if (result.ok && result.newItemId != null) {
+                _placingItemId.value = result.newItemId
+                if (result.unlockedAchievements.isNotEmpty()) _cityEvent.value = result
+            } else {
+                publishCityResult(result)
+            }
+        }
+    }
+
+    fun beginPlacingItem(id: Long) { _placingItemId.value = id }
+
+    fun placeCityItem(id: Long, x: Int, y: Int) {
+        viewModelScope.launch {
+            val result = focusRepository.placeItem(id, x, y)
+            if (result.ok) {
+                if (_placingItemId.value == id) _placingItemId.value = null
+                publishCityResult(result)
+            } else {
+                publishCityResult(result)
+            }
+        }
+    }
+
+    fun storeCityItem(id: Long) {
+        val arabic = settings.value.language == "ar"
+        viewModelScope.launch {
+            val result = focusRepository.storeItem(id)
+            if (result.ok) {
+                if (_placingItemId.value == id) _placingItemId.value = null
+                _uiMessage.value = if (arabic) "تم نقل العنصر إلى المخزن" else "Item moved to storage"
+            } else {
+                publishCityResult(result)
+            }
+        }
+    }
+
+    fun rotateCityItem(id: Long) {
+        viewModelScope.launch { publishCityResult(focusRepository.rotateItem(id)) }
+    }
+
+    fun upgradeCityItem(id: Long) {
+        viewModelScope.launch { publishCityResult(focusRepository.upgradeItem(id)) }
     }
 
     // ---------- AI assistant ----------
@@ -691,11 +964,12 @@ class MuslimViewModelFactory(
     private val life: LifeRepository,
     private val inbox: InboxRepository,
     private val preferences: UserPreferences,
-    private val automationDao: AutomationDao
+    private val automationDao: AutomationDao,
+    private val focusRepository: FocusRepository
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass.isAssignableFrom(MuslimViewModel::class.java))
-        return MuslimViewModel(context, dashboardRepository, planner, life, inbox, preferences, automationDao) as T
+        return MuslimViewModel(context, dashboardRepository, planner, life, inbox, preferences, automationDao, focusRepository) as T
     }
 }

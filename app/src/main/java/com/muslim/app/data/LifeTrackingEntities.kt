@@ -22,7 +22,25 @@ data class FocusSessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val durationMinutes: Int,
     val completedAt: Long = System.currentTimeMillis(),
-    val taskId: Long? = null
+    val taskId: Long? = null,
+    /** Planned focus duration in minutes. */
+    val plannedMinutes: Int = durationMinutes,
+    /** Actual focused seconds (excludes paused time and breaks). */
+    val focusedSeconds: Int = durationMinutes * 60,
+    /** COMPLETED when the full planned focus duration was reached, PARTIAL when ended early. */
+    val status: String = "COMPLETED",
+    val coinsAwarded: Int = 0,
+    val pointsAwarded: Int = 0,
+    val streakBonus: Int = 0,
+    val deepFocus: Boolean = false,
+    /** Unique id of the originating timer session; used to prevent duplicate rewards. */
+    val sessionKey: String? = null,
+    /** Local calendar day (yyyy-MM-dd) on which the session finished. */
+    val dayKey: String = "",
+    val startedAt: Long = 0L,
+    val endedAt: Long = 0L,
+    val isEarly: Boolean = false,
+    val blockedCount: Int = 0
 )
 
 @Entity(tableName = "quran_bookmarks")

@@ -20,13 +20,13 @@ interface LifeDao {
     @Query("SELECT * FROM focus_sessions ORDER BY completedAt DESC LIMIT :limit")
     fun observeRecentFocusSessions(limit: Int = 50): Flow<List<FocusSessionEntity>>
 
-    @Query("SELECT COUNT(*) FROM focus_sessions")
+    @Query("SELECT COUNT(*) FROM focus_sessions WHERE status = 'COMPLETED'")
     fun observeFocusSessionCount(): Flow<Int>
 
-    @Query("SELECT COALESCE(SUM(durationMinutes), 0) FROM focus_sessions")
+    @Query("SELECT COALESCE(SUM(focusedSeconds), 0) / 60 FROM focus_sessions")
     fun observeFocusSessionMinutes(): Flow<Int>
 
-    @Query("SELECT COALESCE(SUM(durationMinutes), 0) FROM focus_sessions WHERE completedAt >= :startAt AND completedAt < :endAt")
+    @Query("SELECT COALESCE(SUM(focusedSeconds), 0) / 60 FROM focus_sessions WHERE completedAt >= :startAt AND completedAt < :endAt")
     fun observeFocusMinutesBetween(startAt: Long, endAt: Long): Flow<Int>
 
     @Insert

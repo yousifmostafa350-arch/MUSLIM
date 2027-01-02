@@ -28,9 +28,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AutomationRuleEntity::class,
         AutomationLogEntity::class,
         OperatorLogEntity::class,
-        AssistantMessageEntity::class
+        AssistantMessageEntity::class,
+        FocusProfileEntity::class,
+        CityItemEntity::class,
+        FocusAchievementEntity::class,
+        RewardEventEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class MuslimDatabase : RoomDatabase() {
@@ -39,6 +43,7 @@ abstract class MuslimDatabase : RoomDatabase() {
     abstract fun lifeDao(): LifeDao
     abstract fun inboxDao(): InboxDao
     abstract fun automationDao(): AutomationDao
+    abstract fun focusDao(): FocusDao
 
     companion object {
         private val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -90,12 +95,67 @@ abstract class MuslimDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // Extend focus_sessions (existing rows become completed sessions with legacy data).
+                db.execSQL("ALTER TABLE focus_sessions ADD COLUMN plannedMinutes INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE focus_sessions ADD COLUMN focusedSeconds INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE focus_sessions ADD COLUMN status TEXT NOT NULL DEFAULT 'COMPLETED'")
+                db.execSQL("ALTER TABLE focus_sessions ADD COLUMN coinsAwarded INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE focus_sessions ADD COLUMN pointsAwarded INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE focus_sessions ADD COLUMN streakBonus INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE focus_sessions ADD COLUMN deepFocus INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE focus_sessions ADD COLUMN sessionKey TEXT")
+                db.execSQL("ALTER TABLE focus_sessions ADD COLUMN dayKey TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE focus_sessions ADD COLUMN startedAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE focus_sessions ADD COLUMN endedAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE focus_sessions ADD COLUMN isEarly INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE focus_sessions ADD COLUMN blockedCount INTEGER NOT NULL DEFAULT 0")
+                db.execSQL(
+                    "UPDATE focus_sessions SET plannedMinutes = durationMinutes, focusedSeconds = durationMinutes * 60, " +
+                        "sessionKey = 'legacy-' || id, endedAt = completedAt, " +
+                        "startedAt = completedAt - durationMinutes * 60000, " +
+                        "dayKey = strftime('%Y-%m-%d', completedAt / 1000, 'unixepoch', 'localtime') " +
+                        "WHERE plannedMinutes = 0"
+                )
+
+                // Focus profile (wallet, points, streak).
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS focus_profile (id INTEGER NOT NULL, coins INTEGER NOT NULL, " +
+                        "points INTEGER NOT NULL, totalCoinsEarned INTEGER NOT NULL, totalCoinsSpent INTEGER NOT NULL, " +
+                        "currentStreak INTEGER NOT NULL, longestStreak INTEGER NOT NULL, lastFocusDay TEXT NOT NULL, " +
+                        "createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, PRIMARY KEY(id))"
+                )
+
+                // City items: placed objects and stored inventory.
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS city_items (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "itemId TEXT NOT NULL, gridX INTEGER NOT NULL, gridY INTEGER NOT NULL, rotation INTEGER NOT NULL, " +
+                        "level INTEGER NOT NULL, isPlaced INTEGER NOT NULL, purchasedAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL)"
+                )
+
+                // Unlocked achievements.
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS focus_achievements (id TEXT NOT NULL, unlockedAt INTEGER NOT NULL, " +
+                        "rewardedCoins INTEGER NOT NULL, rewardedPoints INTEGER NOT NULL, isSeen INTEGER NOT NULL, PRIMARY KEY(id))"
+                )
+
+                // Reward ledger with a uniqueness guarantee against double rewards.
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS focus_reward_events (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "sessionKey TEXT NOT NULL, kind TEXT NOT NULL, coins INTEGER NOT NULL, points INTEGER NOT NULL, " +
+                        "description TEXT NOT NULL, descriptionAr TEXT NOT NULL, createdAt INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_focus_reward_events_sessionKey_kind ON focus_reward_events (sessionKey, kind)")
+            }
+        }
+
         @Volatile
         private var instance: MuslimDatabase? = null
 
         fun getInstance(context: Context): MuslimDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, MuslimDatabase::class.java, "muslim.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
                 .also { instance = it }
         }

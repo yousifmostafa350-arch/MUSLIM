@@ -1,32 +1,29 @@
 package com.muslim.app.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.CenterFocusStrong
-import androidx.compose.material.icons.outlined.Coffee
-import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,339 +31,235 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.muslim.app.notifications.FocusCompletion
-import com.muslim.app.notifications.FocusTimerStore
 import com.muslim.app.ui.MuslimViewModel
-import com.muslim.app.ui.components.DropdownSelector
-import com.muslim.app.ui.components.EmptyState
-import com.muslim.app.ui.components.GradientHero
 import com.muslim.app.ui.components.ScreenHeader
-import com.muslim.app.ui.components.SectionTitle
-import com.muslim.app.ui.components.StatTile
-import com.muslim.app.ui.components.SurfaceCard
-import com.muslim.app.ui.components.formatDateTime
+import com.muslim.app.ui.focus.CityEventDialog
+import com.muslim.app.ui.focus.FocusCelebrationDialog
+import com.muslim.app.ui.focus.FocusCityTab
+import com.muslim.app.ui.focus.FocusHomeTab
+import com.muslim.app.ui.focus.FocusOnboardingDialog
+import com.muslim.app.ui.focus.FocusSessionView
+import com.muslim.app.ui.focus.FocusSettingsSheet
+import com.muslim.app.ui.focus.FocusStatsTab
+import com.muslim.app.ui.focus.tr
+import com.muslim.app.ui.theme.LocalMuslimPalette
+import com.muslim.app.ui.theme.glassSurface
 import kotlinx.coroutines.delay
-import java.util.Calendar
-import java.util.Locale
 
+/**
+ * Focus hub: hosts the setup screen, the active session view and the three tabs
+ * (Focus, City, Stats) plus global dialogs for rewards, city milestones and onboarding.
+ */
 @Composable
 fun FocusScreen(viewModel: MuslimViewModel, arabic: Boolean) {
-    val context = LocalContext.current
-    val initial = remember { FocusTimerStore.read(context) }
-    val tasks by viewModel.tasks.collectAsState()
-    val sessions by viewModel.focusSessions.collectAsState()
-    val sessionCount by viewModel.focusSessionCount.collectAsState()
-    val sessionMinutes by viewModel.focusSessionMinutes.collectAsState()
+    val overview by viewModel.focusOverview.collectAsState()
+    val rewardEvents by viewModel.focusRewardEvents.collectAsState()
+    val settings by viewModel.focusSettings.collectAsState()
+    val session by viewModel.activeSession.collectAsState()
+    val celebration by viewModel.celebration.collectAsState()
+    val cityEvent by viewModel.cityEvent.collectAsState()
+    val placingItemId by viewModel.placingItemId.collectAsState()
+    val requestCityShop by viewModel.requestCityShop.collectAsState()
 
-    var duration by rememberSaveable { mutableIntStateOf(initial.durationMinutes.coerceAtLeast(1)) }
-    var remaining by rememberSaveable { mutableLongStateOf(initial.remainingMillis) }
-    var deadlineAt by rememberSaveable { mutableLongStateOf(initial.deadlineAt) }
-    var running by rememberSaveable { mutableStateOf(initial.running) }
-    var isBreak by rememberSaveable { mutableStateOf(initial.isBreak) }
-    var selectedTaskId by rememberSaveable { mutableStateOf(initial.taskId) }
-    var handled by rememberSaveable { mutableStateOf(initial.handled) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var showSettings by remember { mutableStateOf(false) }
+    var showOnboarding by remember { mutableStateOf(false) }
+    var onboardingChecked by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        FocusCompletion.completeIfNeeded(context)
-        val state = FocusTimerStore.read(context)
-        duration = state.durationMinutes.coerceAtLeast(1)
-        isBreak = state.isBreak
-        selectedTaskId = state.taskId
-        running = state.running
-        deadlineAt = state.deadlineAt
-        remaining = if (state.running || (state.remainingMillis > 0L && !state.handled)) state.remainingMillis
-        else state.durationMinutes.coerceAtLeast(1) * 60_000L
-        handled = true
-    }
-
-    LaunchedEffect(running, deadlineAt) {
-        while (running) {
-            val left = (deadlineAt - System.currentTimeMillis()).coerceAtLeast(0L)
-            remaining = left
-            if (left == 0L) {
-                running = false
-                remaining = duration * 60_000L
-                deadlineAt = 0L
-                FocusCompletion.completeIfNeeded(context)
-                handled = true
-                break
+    // Keep the snapshot (remaining time, progress, guard state) fresh. Fast while a session
+    // is active, slow otherwise so the screen costs almost nothing when idle.
+    val sessionActive = session != null
+    LaunchedEffect(sessionActive) {
+        while (true) {
+            viewModel.refreshFocusState()
+            // While the screen is visible, finish an expired phase right away instead of
+            // waiting for the alarm, so the timer never sits at 00:00.
+            val current = viewModel.activeSession.value
+            if (current != null && current.running && current.remainingMillis <= 0L) {
+                viewModel.onAppForeground()
             }
-            delay(minOf(1_000L, left))
+            delay(if (sessionActive) 400 else 2_000)
         }
     }
 
-    val openTasks = tasks.filter { !it.isCompleted && !it.isArchived }
-    val taskOptions = listOf("" to (if (arabic) "بدون مهمة محددة" else "No specific task")) +
-        openTasks.map { it.id.toString() to it.title }
-    val focusDurations = listOf(15, 25, 45, 60)
-    val breakDurations = listOf(5, 10, 15)
-    val durations = if (isBreak) breakDurations else focusDurations
-    val totalMillis = (duration * 60_000L).coerceAtLeast(1L)
-    val progress = if (!running && remaining == totalMillis) 0f else remaining.toFloat() / totalMillis
-    val todayStart = remember {
-        Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+    // First launch: explain how focus and the city work.
+    LaunchedEffect(settings.onboardingSeen) {
+        if (!settings.onboardingSeen && !onboardingChecked) {
+            onboardingChecked = true
+            showOnboarding = true
+        }
     }
-    val todayMinutes = sessions.filter { it.completedAt >= todayStart }.sumOf { it.durationMinutes }
-    val todaySessions = sessions.count { it.completedAt >= todayStart }
 
-    Column(Modifier.fillMaxSize()) {
-        ScreenHeader(
-            title = if (arabic) "التركيز" else "Focus",
-            subtitle = if (arabic) "خطوة واحدة، بدون تشتيت" else "One thing at a time, without distractions"
-        )
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                SurfaceCard {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(18.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+    // The celebration dialog can jump straight to the city shop.
+    LaunchedEffect(requestCityShop) {
+        if (requestCityShop) tab = 1
+    }
+
+    if (session != null) {
+        FocusSessionView(snapshot = session!!, viewModel = viewModel, arabic = arabic)
+    } else {
+        Column(Modifier.fillMaxSize()) {
+            ScreenHeader(
+                title = tr(arabic, "التركيز", "Focus"),
+                subtitle = tr(arabic, "ركّز بصدق، وابنِ مدينتك", "Focus honestly, grow your city"),
+                actions = {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .glassSurface(shape = CircleShape, elevation = 4.dp)
+                            .clickable { showSettings = true },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = !isBreak,
-                                onClick = {
-                                    if (!running && isBreak) {
-                                        isBreak = false
-                                        duration = 25
-                                        remaining = 25 * 60_000L
-                                        deadlineAt = 0L
-                                        handled = true
-                                        FocusTimerStore.reset(context, duration, false, selectedTaskId)
-                                    }
-                                },
-                                label = { Text(if (arabic) "تركيز" else "Focus") },
-                                enabled = !running,
-                                leadingIcon = { Icon(Icons.Outlined.CenterFocusStrong, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                            )
-                            FilterChip(
-                                selected = isBreak,
-                                onClick = {
-                                    if (!running && !isBreak) {
-                                        isBreak = true
-                                        duration = 5
-                                        remaining = 5 * 60_000L
-                                        deadlineAt = 0L
-                                        handled = true
-                                        FocusTimerStore.reset(context, duration, true, selectedTaskId)
-                                    }
-                                },
-                                label = { Text(if (arabic) "استراحة" else "Break") },
-                                enabled = !running,
-                                leadingIcon = { Icon(Icons.Outlined.Coffee, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                            )
-                        }
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            durations.forEach { value ->
-                                FilterChip(
-                                    selected = duration == value,
-                                    onClick = {
-                                        if (!running) {
-                                            duration = value
-                                            remaining = value * 60_000L
-                                            deadlineAt = 0L
-                                            handled = true
-                                            FocusTimerStore.reset(context, value, isBreak, selectedTaskId)
-                                        }
-                                    },
-                                    enabled = !running,
-                                    label = { Text("$value " + (if (arabic) "د" else "min")) }
-                                )
-                            }
-                        }
-
-                        Box(contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(
-                                progress = { progress.coerceIn(0f, 1f) },
-                                modifier = Modifier.size(220.dp),
-                                strokeWidth = 12.dp,
-                                color = if (isBreak) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                strokeCap = StrokeCap.Round
-                            )
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    String.format(Locale.US, "%02d:%02d", (remaining / 60_000L).toInt(), ((remaining % 60_000L) / 1000L).toInt()),
-                                    style = MaterialTheme.typography.displayMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    when {
-                                        isBreak && running -> if (arabic) "وقت الاستراحة" else "Break time"
-                                        isBreak -> if (arabic) "استراحة قصيرة" else "Short break"
-                                        running -> if (arabic) "جاري التركيز..." else "Focusing..."
-                                        else -> if (arabic) "جاهز تبدأ؟" else "Ready when you are"
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-
-                        if (!isBreak) {
-                            DropdownSelector(
-                                label = if (arabic) "ربط الجلسة بمهمة (اختياري)" else "Link session to a task (optional)",
-                                selected = selectedTaskId?.toString() ?: "",
-                                options = taskOptions,
-                                onSelect = { selectedTaskId = it.toLongOrNull() },
-                                enabled = !running,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(
-                                onClick = {
-                                    if (running) {
-                                        val left = (deadlineAt - System.currentTimeMillis()).coerceAtLeast(0L)
-                                        running = false
-                                        remaining = left
-                                        deadlineAt = 0L
-                                        handled = true
-                                        FocusTimerStore.pause(context, duration, left, isBreak, selectedTaskId)
-                                    } else {
-                                        if (remaining <= 0L) remaining = duration * 60_000L
-                                        deadlineAt = FocusTimerStore.start(
-                                            context = context,
-                                            duration = duration,
-                                            remainingMillis = remaining,
-                                            arabic = arabic,
-                                            isBreak = isBreak,
-                                            taskId = selectedTaskId
-                                        )
-                                        running = true
-                                        handled = false
-                                    }
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(if (running) Icons.Default.Pause else Icons.Default.PlayArrow, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    if (running) (if (arabic) "إيقاف مؤقت" else "Pause")
-                                    else (if (arabic) "ابدأ" else "Start")
-                                )
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    running = false
-                                    remaining = duration * 60_000L
-                                    deadlineAt = 0L
-                                    handled = true
-                                    FocusTimerStore.reset(context, duration, isBreak, selectedTaskId)
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Default.Refresh, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text(if (arabic) "إعادة ضبط" else "Reset")
-                            }
-                        }
-                        Text(
-                            if (arabic) "العدّاد يكمل في الخلفية، وهيوصلك إشعار لما الجلسة تخلص حتى لو التطبيق مقفول."
-                            else "The timer keeps running in the background and notifies you when it ends, even if the app is closed.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        Icon(
+                            Icons.Outlined.Settings,
+                            contentDescription = tr(arabic, "الإعدادات", "Settings"),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
-            }
-
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatTile(
-                        Icons.Outlined.Timer,
-                        if (arabic) "تركيز النهارده" else "Focused today",
-                        if (arabic) "$todayMinutes دقيقة" else "$todayMinutes min",
-                        MaterialTheme.colorScheme.primary,
-                        Modifier.weight(1f),
-                        caption = if (arabic) "$todaySessions جلسة" else "$todaySessions sessions"
+            )
+            FocusTabBar(current = tab, arabic = arabic, onSelect = { tab = it })
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when (tab) {
+                    0 -> FocusHomeTab(
+                        overview = overview,
+                        settings = settings,
+                        viewModel = viewModel,
+                        arabic = arabic,
+                        onOpenSettings = { showSettings = true }
                     )
-                    StatTile(
-                        Icons.Outlined.CenterFocusStrong,
-                        if (arabic) "إجمالي الجلسات" else "All sessions",
-                        "$sessionCount",
-                        MaterialTheme.colorScheme.secondary,
-                        Modifier.weight(1f),
-                        caption = if (arabic) "$sessionMinutes دقيقة" else "$sessionMinutes min"
+                    1 -> FocusCityTab(
+                        overview = overview,
+                        viewModel = viewModel,
+                        arabic = arabic,
+                        placingItemId = placingItemId,
+                        shopRequested = requestCityShop,
+                        onShopRequestConsumed = { viewModel.consumeCityShopRequest() }
                     )
+                    else -> FocusStatsTab(overview = overview, rewardEvents = rewardEvents, arabic = arabic)
                 }
             }
+        }
+    }
 
-            item {
-                SectionTitle(if (arabic) "آخر الجلسات" else "Recent sessions")
+    if (showSettings) {
+        FocusSettingsSheet(
+            settings = settings,
+            viewModel = viewModel,
+            arabic = arabic,
+            onDismiss = { showSettings = false },
+            onShowOnboarding = { showOnboarding = true }
+        )
+    }
+
+    if (showOnboarding) {
+        FocusOnboardingDialog(
+            arabic = arabic,
+            onDismiss = {
+                showOnboarding = false
+                viewModel.markFocusOnboardingSeen()
             }
-            if (sessions.isEmpty()) {
-                item {
-                    SurfaceCard {
-                        EmptyState(
-                            Icons.Outlined.Timer,
-                            if (arabic) "لسه مفيش جلسات" else "No sessions yet",
-                            if (arabic) "اختار 25 دقيقة وابدأ أول جلسة." else "Pick 25 minutes and start your first session."
-                        )
-                    }
-                }
-            } else {
-                items(sessions.take(8), key = { it.id }) { session ->
-                    val taskTitle = session.taskId?.let { id -> tasks.firstOrNull { it.id == id }?.title }
-                    SurfaceCard {
-                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer) {
-                                Icon(
-                                    Icons.Outlined.CenterFocusStrong,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(10.dp).size(20.dp)
+        )
+    }
+
+    val pendingCelebration = celebration
+    if (pendingCelebration != null && session == null) {
+        FocusCelebrationDialog(
+            data = pendingCelebration,
+            arabic = arabic,
+            onDismiss = { viewModel.dismissCelebration() },
+            onOpenShop = { viewModel.openCityShopFromCelebration() }
+        )
+    }
+
+    val event = cityEvent
+    if (event != null) {
+        CityEventDialog(
+            event = event,
+            arabic = arabic,
+            onDismiss = { viewModel.consumeCityEvent() }
+        )
+    }
+}
+
+@Composable
+private fun FocusTabBar(current: Int, arabic: Boolean, onSelect: (Int) -> Unit) {
+    val p = LocalMuslimPalette.current
+    val tabs: List<Triple<ImageVector, String, String>> = listOf(
+        Triple(Icons.Outlined.SelfImprovement, "التركيز", "Focus"),
+        Triple(Icons.Outlined.Home, "المدينة", "City"),
+        Triple(Icons.Outlined.Bolt, "الإحصاءات", "Stats")
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .glassSurface(shape = RoundedCornerShape(20.dp), elevation = 6.dp)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        tabs.forEachIndexed { index, (icon, ar, en) ->
+            val selected = current == index
+            val shape = RoundedCornerShape(16.dp)
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .then(
+                        if (selected) {
+                            Modifier
+                                .shadow(
+                                    elevation = 8.dp,
+                                    shape = shape,
+                                    ambientColor = p.violet.copy(alpha = 0.7f),
+                                    spotColor = p.blue.copy(alpha = 0.5f)
                                 )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(
-                                    if (arabic) "${session.durationMinutes} دقيقة تركيز" else "${session.durationMinutes} min focus",
-                                    style = MaterialTheme.typography.titleSmall
+                                .clip(shape)
+                                .background(Brush.horizontalGradient(listOf(p.violet, p.blue)))
+                                .border(
+                                    1.dp,
+                                    Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.44f), Color.White.copy(alpha = 0.08f))),
+                                    shape
                                 )
-                                Text(
-                                    (taskTitle?.let { "$it · " } ?: "") + formatDateTime(session.completedAt, arabic),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                        } else {
+                            Modifier
+                                .clip(shape)
+                                .background(Color.Transparent)
                         }
-                    }
-                }
-            }
-
-            item {
-                GradientHero {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Coffee, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            if (arabic) "نصيحة: بعد كل 4 جلسات خد استراحة 15 دقيقة بعيد عن الشاشة."
-                            else "Tip: after every 4 sessions, take a 15-minute break away from screens.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
+                    )
+                    .clickable { onSelect(index) }
+                    .padding(vertical = 10.dp, horizontal = 6.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    tr(arabic, ar, en),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
             }
         }
     }

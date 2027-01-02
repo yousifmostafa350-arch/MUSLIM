@@ -63,3 +63,19 @@
 ### Verification
 - Local build (Termux/ARM64): `:app:testDebugUnitTest :app:assembleDebug` — BUILD SUCCESSFUL, 50/50 tests passed, debug APK produced.
 - CI (GitHub Actions, run 52784031012 on commit `437dec1`): PASSED — debug APK built and JVM unit tests passed. See `BUILD-VERIFICATION.md` for details, checksum and remaining device-verification gaps.
+
+
+## Focus system & Focus City overhaul (January 2027, branch `batch-3-islamic-focus`)
+
+### Implemented
+- **Room v5** (`MIGRATION_4_5`): extends `focus_sessions` (planned minutes, real focused seconds, status, coins/points/streak bonus, deep focus, unique session key, day key, start/end timestamps, early flag, blocked count) and adds `focus_profile`, `city_items`, `focus_achievements` and the append-only `focus_reward_events` ledger with a unique `(sessionKey, kind)` index.
+- **Rewards**: pure `FocusRewards` economy computes coins/XP from real focused time (1 coin per 2 completed minutes + completion bonus + 10% Deep Focus bonus + capped streak bonus; partial sessions pay 1 coin per 4 focused minutes with no bonuses, minimum 5 focused minutes; daily session-coin cap 400; user levels from points). `FocusRepository.finalizeSession` runs in one Room transaction with `sessionKey` deduplication, so retries/crashes can never pay twice. Reward breakdown and celebration data persist in `SharedPreferences` until dismissed; the reward ledger powers a new reward-history section in Stats.
+- **City growth**: city XP combines placed-item XP, +50% road-adjacency bonus for connected buildings and direct focus growth (1 city XP per 3 focused minutes), computed from lifetime SQL aggregates so it never stops growing after 120 recent sessions. Five city stages (levels 1/2/4/6/8) unlock catalogue items and grow the isometric backdrop; stage unlock checks use stage levels rather than raw stage indices.
+- **Store & placement**: 39 hand-drawn isometric items in 7 categories with premium 3D-style card renders, prices, category filters, locked-item reasons, ownership limits, selling via storage, tap-to-place/move on an 8×8 grid, rotation, upgrades costing coins, and persistence across restart.
+- **Focus session UI**: hub with Focus / City / Stats tabs, circular countdown ring, focus/break phases, pause/resume, early-end confirmation, optional exit password (salted SHA-256), Deep Focus accessibility guard with allowed-apps list, completion/partial celebration with confetti, onboarding, stats charts, achievements and settings.
+- **Design system**: shared dark navy/violet palette, glass surfaces, aurora background, gradient buttons, typography/shapes, consistent outlined focus icon set and restyled existing screens.
+
+### Verification status
+- Pure-JVM unit tests (`FocusRewardsTest`, 25 tests; 75 total) cover reward math, streaks, caps, levels, city XP including direct focus growth and lifetime aggregates, upgrade costs, placement rules, catalogue integrity, unlock stage/level gates and date helpers.
+- Built locally (`:app:testDebugUnitTest :app:assembleDebug`) and installed-APK signature verified with `apksigner v1/v2`; see `BUILD-VERIFICATION.md` for hashes and CI run.
+- **Not device-verified**: Compose rendering visuals on hardware, AlarmManager/Doze/reboot behaviour, accessibility blocking flow, Room 4→5 migration against an existing on-device database, WorkManager reminders and low-end performance. No physical Android device or emulator is available in this environment.
